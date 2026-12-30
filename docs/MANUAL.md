@@ -4,7 +4,9 @@
 
 | Key | Action |
 | --- | --- |
-| Enter / Space | Start or retry after a defeat |
+| Enter / Space | Open difficulty selection, then confirm to start |
+| Up / Down or click a difficulty | Select a difficulty |
+| Backspace on the difficulty screen | Return to the briefing |
 | Arrows / WASD | Move the fleet |
 | P | Pause or resume |
 | M | Toggle mute |
@@ -13,6 +15,20 @@
 
 On the Web, click the game to give it keyboard focus. Use F for fullscreen
 if the browser captures F11.
+
+| Difficulty | Starting points | Wave pace |
+| --- | ---: | ---: |
+| Easy / Space Tourist | 0 | 85% |
+| Medium / On the Payroll (default) | 1000 | 100% |
+| Hard / No Return Ticket | 2500 | 115% |
+
+Pace changes how fast targets approach and how often waves arrive.
+Each run starts with the listed points. Target rewards stay the same.
+After defeat, press Enter or Space to select difficulty immediately.
+If you earned a Top 10 spot, save your name first. The previous choice
+stays highlighted until you change it or close the game.
+After 30 seconds of inactivity on the difficulty screen, the briefing
+and illustrated lessons resume. Selecting a row restarts the timer.
 
 The bar shows the fraction of initial HP remaining. The number on its
 right shows how many HP are left.
@@ -37,6 +53,7 @@ right shows how many HP are left.
 Use Left/Right or the on-screen arrows and dots to browse the briefing
 and illustrated lessons. Use the speaker and slider to adjust sound during play.
 
-Beat the tenth score to earn a place in the Top 10. Enter or Space opens
+Beat the tenth score to earn a place in the Top 10. The default table ranges
+from 3000 to 9000 points. Existing saved tables keep their scores. Enter or Space opens
 name entry early after a qualifying defeat. Type your name or use the arrow
 keys to pick letters, then press Enter to save.

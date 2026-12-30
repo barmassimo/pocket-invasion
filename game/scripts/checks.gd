@@ -4,6 +4,7 @@ const Main = preload("res://scripts/main.gd")
 const Rules = preload("res://scripts/invasion_rules.gd")
 const Encounters = preload("res://scripts/encounters.gd")
 const Info = preload("res://scripts/build_info.gd")
+const MEDIUM_START: int = Rules.START_POINTS[Rules.Difficulty.MEDIUM]
 var failures: int = 0
 
 func check(condition: bool, description: String) -> void:
@@ -147,7 +148,7 @@ func check_opening_score_targets(game: Node3D) -> void:
 		var target: CourseTarget = game.spawn_target(0, -24, kind, Rules.OPENING_SCORE_HEALTH[kind], 50, 0)
 		for step: int in range(180):
 			game._physics_process(1.0 / 60.0)
-		check(not is_instance_valid(target) and game.targets.is_empty() and game.score == 50 and game.squad.size() == 1 and game.pickups.is_empty(), "Lone fighter destroys opening alien kind %d with normal fire before contact, awarding only points" % kind)
+		check(not is_instance_valid(target) and game.targets.is_empty() and game.score == MEDIUM_START + 50 and game.squad.size() == 1 and game.pickups.is_empty(), "Lone fighter destroys opening alien kind %d with normal fire before contact, awarding only points" % kind)
 
 func check_health_curves() -> void:
 	var supplies_unchanged: bool = true
@@ -219,7 +220,7 @@ func check_fire_boost(game: Node3D) -> void:
 	check(game.pickups.size() == 1, "Egg carriers cannot recapture vulnerable fighters")
 	check(egg.reward_caption.visible and egg.reward_caption.text == "FIRE x2", "Egg carrier displays FIRE x2 below the hull")
 	game.destroy_target(egg)
-	check(game.fire_boost.pickups.size() == 1 and game.squad.size() == 1 and game.score == 0 and game.fire_boost.remaining == 0.0, "Breaking an egg drops a module without immediately activating fire or granting score/fighters")
+	check(game.fire_boost.pickups.size() == 1 and game.squad.size() == 1 and game.score == MEDIUM_START and game.fire_boost.remaining == 0.0, "Breaking an egg drops a module without immediately activating fire or granting score/fighters")
 	var pickup: FirePickup = game.fire_boost.pickups[0]
 	check(pickup.caption.text == "POW" and pickup.caption.get_parent() == pickup.visual, "POW belongs to the floating module and follows its blink visibility")
 	var preview := FirePickup.new()
@@ -388,7 +389,7 @@ func check_alien_fire(game: Node3D) -> void:
 	var losses: Array[Node3D] = game.alien_fire.advance(1.0, game.squad, game.ship_previous)
 	check(losses.size() == 1 and losses[0] == victim and game.alien_fire.orbs.is_empty(), "Swept curved orb discharges at the first impact without damaging distant fighters")
 	game.resolve_contacts(losses)
-	check(game.squad.size() == 3 and game.score == 0, "Local orb damage compacts survivors without rewards or distant casualties")
+	check(game.squad.size() == 3 and game.score == MEDIUM_START, "Local orb damage compacts survivors without rewards or distant casualties")
 	game.reset_run(true, 123)
 	for i: int in range(8):
 		game.add_soldier()
@@ -498,7 +499,7 @@ func check_pickup_recapture(game: Node3D) -> void:
 	check(game.pickups.size() == 1 and game.recapture.flashes.is_empty(), "Alien contact cannot recapture before blinking starts")
 	pickup.advance(0.01)
 	game.recapture_pickups()
-	check(game.pickups.is_empty() and game.recapture.flashes.size() == 1 and game.squad.size() == 1 and game.score == 0 and alien.hp == 100, "Recapture replaces the pickup without granting rewards or damaging the alien")
+	check(game.pickups.is_empty() and game.recapture.flashes.size() == 1 and game.squad.size() == 1 and game.score == MEDIUM_START and alien.hp == 100, "Recapture replaces the pickup without granting rewards or damaging the alien")
 	var captive: CourseTarget = game.targets[1]
 	check(captive.kind == 0 and captive.hp == 10 and captive.initial_hp == 10 and captive.size_tier == 0 and captive.reward == 4, "Recapture creates a small 10-HP containment ship preserving every captive fighter")
 	check(captive.is_assembling() and not captive.body.visible and not captive.reward_caption.visible, "Recapture starts with the tractor beam rather than a full-size hull appearing")
@@ -572,20 +573,55 @@ func check_pickup_recapture(game: Node3D) -> void:
 	game.collect_pickups()
 	check(game.pickups.is_empty() and game.squad.size() == 3, "Freed fighters remain collectible while HELP is hidden")
 
+func check_modes(game: Node3D) -> void:
+	check(game.lcd.selected_mode == Rules.Difficulty.MEDIUM, "Medium is selected on launch")
+	var intervals: Array[float] = [0.0, 0.0, 0.0]
+	var travel: Array[float] = [0.0, 0.0, 0.0]
+	var key := InputEventKey.new()
+	key.pressed = true
+	for index: int in [0, 2, 1]:
+		game.reset_run(false)
+		game.open_difficulty()
+		key.keycode = KEY_UP
+		game._unhandled_key_input(key)
+		key.keycode = KEY_ENTER
+		game._unhandled_key_input(key)
+		key.keycode = KEY_DOWN
+		game._unhandled_key_input(key)
+		check(game.run_mode == index and game.lcd.selected_mode == index, "Difficulty wraps and locks during play")
+		var initial: int = [0, 1000, 2500][index]
+		check(game.score == initial and game.lcd.score == initial, "Starting points appear immediately")
+		var alien: CourseTarget = game.spawn_target(0, -10, 1, 5, 50)
+		check(alien.reward_caption.text == "+50", "Alien labels stay independent of starting points")
+		game.destroy_target(alien)
+		game.destroy_target(game.spawn_target(0, -10, 0, 5, 2))
+		check(game.score == initial + 75 and game.pickups[0].reward == 2, "Both point awards and rescues stay unchanged")
+		game.reset_run()
+		check(game.run_mode == index and game.score == initial, "Retry restores only the starting points")
+		game.reset_run(true, 123)
+		game.spawn_clock = 0.0
+		game._physics_process(1.0 / 60.0)
+		intervals[index] = game.spawn_clock
+		travel[index] = game.targets[0].position.z - game.targets[0].previous_z
+	check(intervals[0] > intervals[1] and intervals[1] > intervals[2], "Higher difficulty shortens seeded wave intervals")
+	check(travel[0] < travel[1] and travel[1] < travel[2], "Higher difficulty advances the same target faster")
+	game.reset_run(false)
+
 func check_high_scores(game: Node3D) -> void:
 	var original_table: LocalHighScores = game.high_scores
 	game.high_scores = Main.Scores.new()
 	game.lcd.high_scores = game.high_scores
 	game.high_score_path = ProjectSettings.globalize_path("res://../artifacts/high-scores-test.json")
 	var table: LocalHighScores = game.high_scores
-	check(table.entries.size() == 10 and table.rank_for(1042) == -1 and table.rank_for(1043) == 9 and table.rank_for(4880) == 0, "Ten seeded scores use strict qualification and stable ties")
+	check(table.entries.size() == 10 and table.rank_for(3000) == -1 and table.rank_for(3005) == 9 and table.rank_for(9005) == 0, "Ten seeded scores use strict qualification and stable ties")
+	check(table.rank_for(Rules.START_POINTS.max()) == -1, "No starting bonus alone qualifies for the default Top 10")
 	check(Main.Scores.clean_name("aB!c") == "ABC", "Names accept only uppercase arcade characters")
-	check(table.record(4880, "test pilot") == 0 and table.entries[0].name == "TEST PILOT" and table.entries.size() == 10, "New score displaces exactly the last row and uppercases the name")
+	check(table.record(9005, "test pilot") == 0 and table.entries[0].name == "TEST PILOT" and table.entries.size() == 10, "New score displaces exactly the last row and uppercases the name")
 	check(table.save_scores(game.high_score_path) == OK, "Local score table writes successfully")
 	var loaded := Main.Scores.new()
 	loaded.load_scores(game.high_score_path)
 	check(loaded.entries == table.entries, "Scores survive loading a new table")
-	loaded.record(4881, "")
+	loaded.record(9010, "")
 	check(loaded.entries[0].name == "PILOT" and loaded.save_scores(game.high_score_path) == OK, "Empty names get a fallback and saving replaces the previous file")
 	var broken := FileAccess.open(game.high_score_path, FileAccess.WRITE)
 	broken.store_string('{"format":1,"entries":[null]}')
@@ -595,7 +631,7 @@ func check_high_scores(game: Node3D) -> void:
 	table.reset_defaults()
 	game.reset_run(true, 123)
 	game.set_physics_process(false)
-	game.score = 2310
+	game.score = 5200
 	game.finish()
 	game._physics_process(2.99)
 	check(not game.lcd.entering_name and game.pending_high_score, "Qualifying defeat waits three seconds before name entry")
@@ -662,6 +698,7 @@ func check_high_scores(game: Node3D) -> void:
 	game._unhandled_key_input(key)
 	key.keycode = KEY_ENTER
 	game._unhandled_key_input(key)
+	game._unhandled_key_input(key)
 	check(game.running and not game.lcd.entering_name and not game.lcd.attract_active and not game.sound.fanfare.playing, "Next Enter starts a clean run and hides the leaderboard")
 	game.high_scores = original_table
 	game.lcd.high_scores = original_table
@@ -694,6 +731,7 @@ func run() -> void:
 	var game := Main.new()
 	root.add_child(game)
 	check(ThemeDB.get_default_theme().default_font == preload("res://assets/fonts/share-tech-mono/ShareTechMono-Regular.ttf"), "Inherited UI text uses the bundled font after startup")
+	check_modes(game)
 	check_high_scores(game)
 	check_fire_boost(game)
 	game.reset_run(false)
@@ -704,7 +742,24 @@ func run() -> void:
 	control_key.pressed = true
 	control_key.keycode = KEY_SPACE
 	game._unhandled_key_input(control_key)
-	check(game.running and not game.lcd.intro.visible, "Space starts from the story")
+	check(game.lcd.mode_menu.visible and not game.running and not game.lcd.attract_active, "New game opens a separate difficulty screen")
+	game.lcd._process(29.5)
+	check(game.lcd.mode_menu.visible and game.lcd.is_processing(), "Difficulty remains open before 30 seconds")
+	control_key.keycode = KEY_DOWN
+	game._unhandled_key_input(control_key)
+	game.lcd._process(29.5)
+	check(game.lcd.mode_menu.visible and game.lcd.selected_mode == Rules.Difficulty.HARD, "Changing difficulty restarts the idle timer")
+	game.lcd._process(0.5)
+	check(game.lcd.attract_active and game.lcd.intro.visible and not game.lcd.mode_menu.visible and not game.running and game.lcd.attract_clock == 0.0, "Thirty idle seconds return to the first briefing page without starting")
+	game.open_difficulty()
+	game.lcd.select_mode(Rules.Difficulty.MEDIUM)
+	control_key.keycode = KEY_BACKSPACE
+	game._unhandled_key_input(control_key)
+	check(game.lcd.intro.visible and not game.lcd.mode_menu.visible, "Backspace returns to the briefing")
+	control_key.keycode = KEY_SPACE
+	game._unhandled_key_input(control_key)
+	game._unhandled_key_input(control_key)
+	check(game.running and not game.lcd.mode_menu.visible, "Space confirms difficulty")
 	check(not game.lcd.version_label.visible and not game.lcd.copyright_label.visible and game.lcd.volume_slider.visible and game.lcd.speaker_button.visible, "Gameplay footer shows only audio controls")
 	game.score = 123
 	for code: Key in [KEY_ENTER, KEY_SPACE]:
@@ -767,6 +822,7 @@ func run() -> void:
 		check(game.lcd.demo.visible and not game.lcd.intro.visible and is_equal_approx(game.lcd.demo.clock, page * 9.0), "Cycle advances to manual page %d" % (page + 2))
 		control_key.keycode = KEY_ENTER
 		game._unhandled_key_input(control_key)
+		game._unhandled_key_input(control_key)
 		check(game.running and not game.lcd.demo.visible and not game.lcd.intro.visible, "Enter starts from manual page %d" % (page + 2))
 		game.reset_run(false)
 		game.lcd._process(13.0 + page * 9.0)
@@ -801,7 +857,13 @@ func run() -> void:
 	restart.keycode = KEY_ENTER
 	restart.pressed = true
 	game._unhandled_key_input(restart)
-	check(game.running and game.defeat_hold_remaining == 0.0 and game.targets.is_empty() and game.bullets.is_empty() and game.score == 0 and game.elapsed == 0.0, "Immediate restart cancels the hold and clears the previous run")
+	game._physics_process(12.0)
+	check(game.lcd.mode_menu.visible and not game.running and not game.lcd.intro.visible, "Retry opens difficulty immediately and cancels the demo timer")
+	game.lcd._process(30.0)
+	check(game.lcd.attract_active and game.lcd.intro.visible and not game.running, "Idle retry returns to the briefing after 30 seconds")
+	game._unhandled_key_input(restart)
+	game._unhandled_key_input(restart)
+	check(game.running and game.defeat_hold_remaining == 0.0 and game.targets.is_empty() and game.bullets.is_empty() and game.score == MEDIUM_START and game.elapsed == 0.0, "Immediate restart cancels the hold and clears the previous run")
 	game._unhandled_key_input(demo_pause)
 	game._physics_process(11.0)
 	check(not game.lcd.demo.visible and game.message.text == "PAUSED", "Cancelled defeat timeout cannot show the demo over a paused new run")
@@ -1049,7 +1111,7 @@ func run() -> void:
 	for step: int in range(360):
 		game._physics_process(1.0 / 60.0)
 	send_key(KEY_CTRL, false)
-	check(game.targets.is_empty() and game.score == 160 and game.squad.size() == 24, "Full squad can destroy a large starting-difficulty obstacle with parallel fire")
+	check(game.targets.is_empty() and game.score == MEDIUM_START + 160 and game.squad.size() == 24, "Full squad can destroy a large starting-difficulty obstacle with parallel fire")
 	game.reset_run()
 	game._physics_process(0.1)
 	check(game.bullets.size() == Rules.START_SOLDIERS, "Normal fire starts automatically without keyboard input")
@@ -1141,7 +1203,7 @@ func run() -> void:
 	var reward: CourseTarget = game.spawn_target(0, -4, 0, 1, 4)
 	game.bullets.append(game.box(Vector3.ONE * 0.1, Vector3(0, 0.5, 0), game.yellow))
 	game.advance_bullets(0.3)
-	check(game.targets.is_empty() and game.squad.size() == Rules.START_SOLDIERS and game.pickups.size() == 1 and game.pickups[0].reward == 4 and game.score == 25, "Egg destruction releases its full reward without adding ships before contact")
+	check(game.targets.is_empty() and game.squad.size() == Rules.START_SOLDIERS and game.pickups.size() == 1 and game.pickups[0].reward == 4 and game.score == MEDIUM_START + 25, "Egg destruction releases its full reward without adding ships before contact")
 	check(not is_instance_valid(reward), "Destroyed target removed")
 	game.collect_pickups()
 	check(game.squad.size() == Rules.START_SOLDIERS and game.pickups.size() == 1, "Distant freed fighters do not join automatically")
@@ -1181,7 +1243,7 @@ func run() -> void:
 	game.ship_previous[game.squad[0]] = freed.position + Vector3(0, 0, 2)
 	game.squad[0].position = freed.position - Vector3(0, 0, 2)
 	game.collect_pickups()
-	check(game.pickups.is_empty() and game.squad.size() == Rules.START_SOLDIERS + 4 and game.score == 25, "Swept pickup contact grants the entire reinforcement reward once without losses")
+	check(game.pickups.is_empty() and game.squad.size() == Rules.START_SOLDIERS + 4 and game.score == MEDIUM_START + 25, "Swept pickup contact grants the entire reinforcement reward once without losses")
 	game.collect_pickups()
 	check(game.squad.size() == Rules.START_SOLDIERS + 4, "Collected fighters cannot grant duplicate rewards")
 	game.reset_run(true, 123)
@@ -1204,7 +1266,7 @@ func run() -> void:
 	var tough: CourseTarget = game.spawn_target(0, -4, 1, 2, 50)
 	game.bullets.append(game.box(Vector3.ONE * 0.1, Vector3(0, 0.5, 0), game.yellow))
 	game.advance_bullets(0.3)
-	check(tough.hp == 1 and game.score == 0, "Hits reduce HP without granting an early reward")
+	check(tough.hp == 1 and game.score == MEDIUM_START, "Hits reduce HP without granting an early reward")
 	game.reset_run()
 	var distant: CourseTarget = game.spawn_target(0, -20, 0, 10, 2)
 	game.bullets.append(game.box(Vector3.ONE * 0.1, Vector3(0, 0.5, 0), game.yellow))
@@ -1222,7 +1284,7 @@ func run() -> void:
 	threat.half = Vector2(0.05, 0.05)
 	game.resolve_contacts()
 	check(game.squad.size() == 3, "Contact removes only touched soldier")
-	check(game.recapture.flashes.is_empty() and game.particles.size() == 8 and threat.hp == 100 and game.score == 0, "Alien contact uses the same micro-explosion as egg contact, without recapture")
+	check(game.recapture.flashes.is_empty() and game.particles.size() == 8 and threat.hp == 100 and game.score == MEDIUM_START, "Alien contact uses the same micro-explosion as egg contact, without recapture")
 	check(game.squad[0].position.x > -1.45, "Formation compacts after casualty")
 	game.reset_run(true, 123)
 	for i: int in range(4 - Rules.START_SOLDIERS):
@@ -1231,7 +1293,7 @@ func run() -> void:
 	var egg: CourseTarget = game.spawn_target(game.squad[0].position.x, game.squad[0].position.z, 0, 100, 1)
 	egg.half = Vector2(0.05, 0.05)
 	game.resolve_contacts()
-	check(game.squad.size() == 3 and game.recapture.flashes.is_empty() and game.particles.size() == 8 and egg.hp == 100 and game.score == 0, "Egg contact keeps the micro-explosion and identical contact losses without rewards")
+	check(game.squad.size() == 3 and game.recapture.flashes.is_empty() and game.particles.size() == 8 and egg.hp == 100 and game.score == MEDIUM_START, "Egg contact keeps the micro-explosion and identical contact losses without rewards")
 	game.reset_run(true, 123)
 	for i: int in range(4 - Rules.START_SOLDIERS):
 		game.add_soldier()
@@ -1257,7 +1319,7 @@ func run() -> void:
 	game.recapture.play(Vector3.ZERO, game.targets[0], Vector2.ONE)
 	game.reset_run()
 	check(game.recapture.flashes.is_empty(), "Restart clears pending recapture visuals")
-	check(game.squad.size() == Rules.START_SOLDIERS and game.targets.is_empty() and game.bullets.is_empty() and game.particles.is_empty() and game.score == 0 and game.elapsed == 0 and game.wave == 0 and game.running and game.player_z == Main.PLAYER_Z and game.ship_previous.is_empty() and game.bullet_batch.multimesh.visible_instance_count == 0 and game.soldier_batches[0].multimesh.visible_instance_count == 1, "Restart clears run state, flight position, movement history and rendered instances")
+	check(game.squad.size() == Rules.START_SOLDIERS and game.targets.is_empty() and game.bullets.is_empty() and game.particles.is_empty() and game.score == MEDIUM_START and game.elapsed == 0 and game.wave == 0 and game.running and game.player_z == Main.PLAYER_Z and game.ship_previous.is_empty() and game.bullet_batch.multimesh.visible_instance_count == 0 and game.soldier_batches[0].multimesh.visible_instance_count == 1, "Restart clears run state, flight position, movement history and rendered instances")
 	game.elapsed = 59.99
 	game._physics_process(0.016)
 	check(game.running and game.elapsed > 60.0 and game.message.text.is_empty(), "Passing one minute never ends the run")
@@ -1322,7 +1384,7 @@ func run() -> void:
 	heavy.velocity.x = -0.5
 	Main.Motion.resolve_pair(light, heavy, 6.0)
 	check(absf(light.velocity.x - 0.5) > absf(heavy.velocity.x + 0.5) * 9.9 and is_equal_approx(10 * light.velocity.x + 100 * heavy.velocity.x, -45.0), "HP-weighted impacts conserve lateral momentum and deflect lighter hulls more")
-	check(light.hp == 10 and heavy.hp == 100 and game.score == 0, "Object collisions preserve HP and grant no rewards")
+	check(light.hp == 10 and heavy.hp == 100 and game.score == MEDIUM_START, "Object collisions preserve HP and grant no rewards")
 	light.position = Vector3(-0.85, 0, -8)
 	heavy.position = Vector3(0.85, 0, -8)
 	heavy.hit(90)

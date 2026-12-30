@@ -4,14 +4,23 @@
 
 ### Added
 
+- Return to the briefing after 30 seconds idle on the difficulty screen.
+
+- Choose Easy, Medium (default) or Hard before each run, including retries. Each changes
+  wave pace and starts the run with 0, 1000 or 2500 points respectively.
+
 - Show a horizontal bar with remaining HP on the right above each target.
   The bar and number follow the hull all the way to the walls.
 
 ### Fixed
 
+- Keep HP digit spacing stable as targets descend at fractional display scales.
+
 - Keep hostile energy orbs visible in front of enemy hulls and cockpit artwork.
 
 ### Changed
+
+- Raise the default Top 10 to 3000–9000 points. Saved tables stay unchanged.
 
 - Scale HP with hull area and reinforce the three largest sizes. Reduce
   normal HP variation from ±15% to ±5%. The two largest containment sizes

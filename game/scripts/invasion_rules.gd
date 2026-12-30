@@ -1,6 +1,12 @@
 class_name InvasionRules
 extends RefCounted
 
+enum Difficulty { EASY, MEDIUM, HARD }
+const MODES: Array[String] = ["EASY", "MEDIUM", "HARD"]
+const CALLSIGNS: Array[String] = ["SPACE TOURIST", "ON THE PAYROLL", "NO RETURN TICKET"]
+const PACE: Array[float] = [0.85, 1.0, 1.15]
+const START_POINTS: Array[int] = [0, 1000, 2500]
+
 const START_SOLDIERS: int = 1
 const FIGHTER_SIZE := Vector2(0.44, 0.60)
 const SHOT_RATE_REFERENCE_COUNT: int = 4

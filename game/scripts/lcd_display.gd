@@ -4,6 +4,9 @@ extends Control
 signal volume_changed(percent: float)
 signal mute_requested
 signal name_confirmed(player_name: String)
+signal difficulty_requested
+signal difficulty_timed_out
+signal start_requested
 
 const Rules = preload("res://scripts/invasion_rules.gd")
 const Demo = preload("res://scripts/attract_demo.gd")
@@ -13,6 +16,7 @@ const WINDOW_WIDTH: int = 725
 const PLAYFIELD_CENTER_X: float = 528.0
 const PLAYFIELD_RECT := Rect2(359, 27, 338, 746)
 const PAGE_COUNT: int = 3
+const MODE_IDLE_SECONDS: float = 30.0
 const NAME_ERROR_FLASH_SECONDS: float = 0.22
 const SHIPS_BLINK_INTERVAL: float = 0.5
 const INK := Color("253820")
@@ -22,6 +26,7 @@ var demo: AttractDemo
 var intro: StoryIntro
 var attract_clock: float = 0.0
 var attract_active: bool = false
+var selected_mode: int = Rules.Difficulty.MEDIUM
 var soldiers: int = 4
 var ships_caption_visible: bool = true
 var score: int = 0
@@ -30,6 +35,8 @@ var muted: bool = false
 var volume_slider: HSlider
 var speaker_button: Button
 var page_navigation: Control
+var mode_menu := Control.new()
+var mode_idle_time: float = 0.0
 var version_label: LinkButton
 var copyright_label: LinkButton
 var lcd_font: Font = preload("res://assets/fonts/share-tech-mono/ShareTechMono-Regular.ttf")
@@ -55,6 +62,12 @@ func _ready() -> void:
 	page_navigation.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(page_navigation)
 	page_navigation.draw.connect(draw_page_navigation)
+	mode_menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(mode_menu)
+	add_page_button(Vector2(46, 462), Vector2(283, 44), "", "Choose difficulty", difficulty_requested.emit)
+	for i: int in range(Rules.MODES.size()):
+		add_page_button(Vector2(383, 190 + i * 115), Vector2(290, 98), "", Rules.MODES[i], select_mode.bind(i), mode_menu)
+	add_page_button(Vector2(383, 603), Vector2(290, 48), "", "Start", start_requested.emit, mode_menu)
 	add_page_button(Vector2(434, 651), Vector2(32, 32), "<", "Previous page (Left arrow)", func() -> void: step_page(-1))
 	for page: int in range(PAGE_COUNT):
 		add_page_button(Vector2(473 + page * 18, 651), Vector2(18, 32), "", "Page %d" % (page + 1), select_page.bind(page))
@@ -133,6 +146,7 @@ func _ready() -> void:
 	add_child(copyright_label)
 
 func set_playing(playing: bool) -> void:
+	mode_menu.hide()
 	entering_name = false
 	name_error_flash_remaining = 0.0
 	volume_slider.visible = playing
@@ -150,6 +164,14 @@ func set_playing(playing: bool) -> void:
 	page_navigation.queue_redraw()
 	set_process(not playing)
 	queue_redraw()
+
+func show_difficulty() -> void:
+	set_playing(false)
+	attract_active = false
+	intro.hide()
+	page_navigation.hide()
+	mode_menu.show()
+	mode_idle_time = 0.0
 
 func begin_name_entry(points: int, rank: int) -> void:
 	set_playing(true)
@@ -204,7 +226,7 @@ func handle_name_key(event: InputEventKey) -> void:
 func replace_name_character(character: String) -> void:
 	name_buffer = name_buffer.substr(0, name_cursor) + character + name_buffer.substr(name_cursor + 1)
 
-func add_page_button(at: Vector2, bounds: Vector2, text: String, hint: String, action: Callable) -> void:
+func add_page_button(at: Vector2, bounds: Vector2, text: String, hint: String, action: Callable, container: Control = page_navigation) -> void:
 	var button := Button.new()
 	button.position = at
 	button.size = bounds
@@ -220,10 +242,16 @@ func add_page_button(at: Vector2, bounds: Vector2, text: String, hint: String, a
 	for style_name: String in ["normal", "hover", "pressed", "focus"]:
 		button.add_theme_stylebox_override(style_name, StyleBoxEmpty.new())
 	button.pressed.connect(action)
-	page_navigation.add_child(button)
+	container.add_child(button)
 
 func current_page() -> int:
 	return 0 if attract_clock < Intro.LOOP_SECONDS else 1 + floori((attract_clock - Intro.LOOP_SECONDS) / Demo.LESSON_SECONDS)
+
+func select_mode(index: int) -> void:
+	if mode_menu.visible:
+		mode_idle_time = 0.0
+		selected_mode = posmod(index, Rules.MODES.size())
+		queue_redraw()
 
 func step_page(direction: int) -> void:
 	select_page(posmod(current_page() + direction, PAGE_COUNT))
@@ -249,6 +277,11 @@ func draw_page_navigation() -> void:
 	page_navigation.draw_rect(Rect2(582, 666, 48 * page_remaining_fraction(), 2), Color("65734a"))
 
 func _process(delta: float) -> void:
+	if mode_menu.visible:
+		mode_idle_time += delta
+		if mode_idle_time >= MODE_IDLE_SECONDS:
+			difficulty_timed_out.emit()
+		return
 	if entering_name:
 		if name_error_flash_remaining > 0.0:
 			name_error_flash_remaining = maxf(0.0, name_error_flash_remaining - delta)
@@ -284,7 +317,7 @@ func _draw() -> void:
 	draw_rect(Rect2(PLAYFIELD_RECT.position.x, 0, PLAYFIELD_RECT.size.x, PLAYFIELD_RECT.position.y), margin_color)
 	draw_rect(Rect2(PLAYFIELD_RECT.position.x, PLAYFIELD_RECT.end.y, PLAYFIELD_RECT.size.x, 800 - PLAYFIELD_RECT.end.y), margin_color)
 	# The course and attract pages share the same surrounding margin.
-	if intro.visible or demo.visible or entering_name:
+	if intro.visible or demo.visible or entering_name or mode_menu.visible:
 		draw_rect(PLAYFIELD_RECT, Color("c4cca5"))
 	# Passive-matrix texture, not CRT scanlines. Drawn once per HUD update.
 	for x: int in range(18, WINDOW_WIDTH - 17, 5):
@@ -298,18 +331,21 @@ func _draw() -> void:
 		draw_circle(at, 3, Color("161d13"))
 	caption(Vector2(46, 47), "POCKET INVASION", 19)
 	caption(Vector2(46, 70), "HANDHELD COMBAT SYSTEM", 12)
-	if attract_active or entering_name:
+	if attract_active or entering_name or mode_menu.visible:
 		draw_high_scores()
 	else:
 		draw_game_status()
 	if entering_name:
 		draw_name_entry()
-	if not attract_active:
+	if mode_menu.visible:
+		draw_difficulty()
+	if speaker_button.visible:
 		draw_set_transform(speaker_button.position + Vector2(17, 7.6), 0.0, Vector2(0.60, 0.60))
 		draw_speaker(Vector2.ZERO)
 		draw_set_transform(Vector2.ZERO)
 
 func draw_game_status() -> void:
+	caption(Vector2(46, 364), "DIFFICULTY %s" % Rules.MODES[selected_mode])
 	if ships_caption_visible:
 		caption(Vector2(46, 98), "SHIPS")
 	segment_text("%02d" % soldiers, Vector2(47, 109), 34)
@@ -335,10 +371,33 @@ func draw_high_scores() -> void:
 			caption(Vector2(78, y), row.name, 16)
 			draw_string(lcd_font, Vector2(216, y), str(row.score), HORIZONTAL_ALIGNMENT_RIGHT, 112, 16, INK)
 	draw_line(Vector2(46, 440), Vector2(329, 440), INK)
-	caption(Vector2(46, 471), "HOW TO PLAY", 20)
-	var lines: Array[String] = ["[ENTER / SPACE] START", "[WASD / ARROWS] MOVE", "FIRE IS AUTOMATIC", "[P] PAUSE   [M] MUTE", "[F / F11] FULLSCREEN", "[ESC] EXIT FULLSCREEN"]
+	if entering_name:
+		return
+	if attract_active:
+		draw_rect(Rect2(46, 462, 283, 44), INK)
+		draw_string(lcd_font, Vector2(46, 490), "[ENTER / SPACE] NEW GAME", HORIZONTAL_ALIGNMENT_CENTER, 283, 17, Color("c4cca5"))
+	caption(Vector2(46, 546), "HOW TO PLAY", 19)
+	var lines: Array[String] = ["[WASD / ARROWS] MOVE", "FIRE IS AUTOMATIC", "[P] PAUSE   [M] MUTE", "[F / F11] FULLSCREEN", "[ESC] EXIT FULLSCREEN"]
 	for i: int in range(lines.size()):
-		caption(Vector2(46, 505 + i * 27 + (12 if i >= 3 else 0)), lines[i], 15)
+		caption(Vector2(46, 578 + i * 29), lines[i], 15)
+
+func draw_difficulty() -> void:
+	draw_string(lcd_font, Vector2(383, 107), "CHOOSE DIFFICULTY", HORIZONTAL_ALIGNMENT_CENTER, 290, 26, INK)
+	draw_string(lcd_font, Vector2(383, 147), "[UP / DOWN] OR CLICK", HORIZONTAL_ALIGNMENT_CENTER, 290, 16, INK)
+	var paper := Color("c4cca5")
+	for i: int in range(Rules.MODES.size()):
+		var y: int = 190 + i * 115
+		var selected: bool = i == selected_mode
+		var ink: Color = paper if selected else INK
+		draw_rect(Rect2(383, y, 290, 98), INK, selected)
+		draw_string(lcd_font, Vector2(397, y + 32), Rules.MODES[i], HORIZONTAL_ALIGNMENT_LEFT, 130, 23, ink)
+		draw_string(lcd_font, Vector2(527, y + 30), "+%d PTS" % Rules.START_POINTS[i], HORIZONTAL_ALIGNMENT_RIGHT, 131, 18, ink)
+		draw_string(lcd_font, Vector2(397, y + 58), Rules.CALLSIGNS[i], HORIZONTAL_ALIGNMENT_LEFT, 260, 17, ink)
+		draw_string(lcd_font, Vector2(397, y + 83), "WAVE PACE  %d%%" % roundi(Rules.PACE[i] * 100), HORIZONTAL_ALIGNMENT_LEFT, 260, 14, ink)
+	draw_string(lcd_font, Vector2(383, 555), "POINTS AWARDED AT START", HORIZONTAL_ALIGNMENT_CENTER, 290, 15, INK)
+	draw_rect(Rect2(383, 603, 290, 48), INK)
+	draw_string(lcd_font, Vector2(383, 634), "[ENTER / SPACE] START", HORIZONTAL_ALIGNMENT_CENTER, 290, 18, paper)
+	draw_string(lcd_font, Vector2(383, 700), "[BACKSPACE] BRIEFING", HORIZONTAL_ALIGNMENT_CENTER, 290, 15, INK)
 
 func draw_name_entry() -> void:
 	draw_string(lcd_font, Vector2(374, 186), "TOP 10 / WELL DONE!", HORIZONTAL_ALIGNMENT_CENTER, 308, 22, INK)

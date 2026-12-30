@@ -22,7 +22,9 @@ Bootstrap uses pinned, portable Godot. Omit `-Download` to use a verified local
 engine or the official ZIP in `artifacts/`. After setup, play and development
 work offline. Use `.\scripts\Run.ps1 -Editor` to open the editor.
 
-Enter or Space starts. Move with arrows or WASD. See the
+Press Enter or Space to open the difficulty screen. Choose with Up/Down
+or click a row, then press Enter or Space to start. Medium is the default.
+Move with arrows or WASD. See the
 [player manual](docs/MANUAL.md) for pickups, controls and the local Top 10.
 
 ## Project documentation

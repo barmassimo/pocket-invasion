@@ -12,7 +12,7 @@ func _init() -> void:
 func reset_defaults() -> void:
 	entries.clear()
 	var names: Array[String] = ["AKIRA", "SOFIA", "KWAME", "INGRID", "DIEGO", "MEI", "AMIRA", "LUCA", "PRIYA", "OLIVER"]
-	var points: Array[int] = [4879, 4216, 3697, 3184, 2743, 2309, 1986, 1627, 1308, 1042]
+	var points: Array[int] = [9000, 8150, 7325, 6540, 5825, 5150, 4525, 3960, 3450, 3000]
 	for i: int in range(10):
 		entries.append({"name": names[i], "score": points[i]})
 

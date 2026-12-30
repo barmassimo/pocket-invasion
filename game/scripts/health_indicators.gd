@@ -22,23 +22,27 @@ func _draw() -> void:
 	var viewport: Transform2D = get_viewport_transform()
 	var inverse: Transform2D = viewport.affine_inverse()
 	var pixels: Vector2 = viewport.get_scale()
+	# Rasterize at the final pixel size. Keep oversampling at 1 for both passes.
+	var font_px: int = maxi(1, roundi(NUMBER_SIZE * pixels.y))
+	var outline_px: int = maxi(1, roundi(3 * pixels.y))
+	draw_set_transform_matrix(inverse)
 	for target: CourseTarget in targets:
 		if not target.reward_caption.visible:
 			continue
 		var center: Vector2 = camera.unproject_position(target.global_position + Vector3.UP * TargetArt.PLANE_HEIGHT)
 		var radius: float = target.half.x * scale_px
-		var digits: int = ceili(FONT.get_string_size(str(target.initial_hp), HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE).x)
+		var digits: int = ceili(FONT.get_string_size(str(target.initial_hp), HORIZONTAL_ALIGNMENT_LEFT, -1, font_px).x / pixels.x)
 		var total: int = row_width(radius, digits)
 		var width: int = total - GAP - digits
 		var anchor := center - Vector2(total * 0.5, radius + 12.0)
 		var origin: Vector2 = (viewport * anchor).round()
-		draw_set_transform_matrix(inverse)
 		draw_meter_bar(origin, width, float(target.hp) / target.initial_hp, pixels)
-		draw_set_transform_matrix(Transform2D.IDENTITY)
-		var baseline: Vector2 = inverse * origin + Vector2(width + GAP, 8)
+		var baseline: Vector2 = origin + (Vector2(width + GAP, 8) * pixels).round()
 		var value: String = str(target.hp)
-		draw_string_outline(FONT, baseline, value, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE, 3, PAPER)
-		draw_string(FONT, baseline, value, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE, INK)
+		draw_string_outline(FONT, baseline, value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px,
+			outline_px, PAPER, 0, TextServer.DIRECTION_LTR, TextServer.ORIENTATION_HORIZONTAL, 1.0)
+		draw_string(FONT, baseline, value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px,
+			INK, 0, TextServer.DIRECTION_LTR, TextServer.ORIENTATION_HORIZONTAL, 1.0)
 
 func draw_meter_bar(origin: Vector2, width: int, fraction: float, pixels: Vector2) -> void:
 	# Round dimensions independently of position so motion cannot change the ink pattern.

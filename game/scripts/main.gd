@@ -38,6 +38,7 @@ var fire_clock: float = 0.0
 var spawn_clock: float = 0.0
 var wave: int = 0
 var score: int = 0
+var run_mode: int = Rules.Difficulty.MEDIUM
 var running: bool = false
 var started: bool = false
 var message: Label
@@ -205,6 +206,9 @@ func build_ui() -> void:
 	lcd.volume_changed.connect(set_sound_volume)
 	lcd.mute_requested.connect(toggle_sound_mute)
 	lcd.name_confirmed.connect(save_high_score)
+	lcd.start_requested.connect(reset_run)
+	lcd.difficulty_requested.connect(open_difficulty)
+	lcd.difficulty_timed_out.connect(return_to_demo)
 	lcd.high_scores = high_scores
 	recapture = Recapture.new() as RecaptureFlash
 	recapture.camera = camera
@@ -254,7 +258,8 @@ func reset_run(play: bool = true, seed_override: int = -1) -> void:
 	fire_clock = 0.0
 	spawn_clock = 1.0
 	wave = 0
-	score = 0
+	run_mode = lcd.selected_mode
+	score = Rules.START_POINTS[run_mode] if play else 0
 	toast_clock = 0.0
 	toast.text = ""
 	toast_icon.visible = false
@@ -334,6 +339,13 @@ func vertical_limits() -> Vector2:
 	var depth: float = rows * Rules.formation_spacing(count).y
 	return Vector2(screen_z(Display.PLAYFIELD_RECT.position.y + 8.0) + 0.32, screen_z(Display.PLAYFIELD_RECT.end.y - 8.0) - depth - 0.32)
 
+func open_difficulty() -> void:
+	defeat_hold_remaining = 0.0
+	message.visible = false
+	toast.text = ""
+	toast_icon.visible = false
+	lcd.show_difficulty()
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if lcd.entering_name and event is InputEventKey and event.pressed and event.keycode not in [KEY_ESCAPE, KEY_F11]:
 		lcd.handle_name_key(event)
@@ -344,8 +356,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		if pending_high_score:
 			begin_high_score()
-		elif not started or squad.is_empty():
+		elif lcd.mode_menu.visible:
 			reset_run()
+		elif not started:
+			open_difficulty()
+	elif event.keycode == KEY_BACKSPACE and lcd.mode_menu.visible:
+		return_to_demo()
+	elif event.keycode in [KEY_UP, KEY_DOWN] and lcd.mode_menu.visible:
+		lcd.select_mode(lcd.selected_mode + (-1 if event.keycode == KEY_UP else 1))
+		get_viewport().set_input_as_handled()
 	elif event.keycode in [KEY_LEFT, KEY_RIGHT] and lcd.attract_active:
 		lcd.step_page(-1 if event.keycode == KEY_LEFT else 1)
 		get_viewport().set_input_as_handled()
@@ -403,11 +422,11 @@ func _physics_process(delta: float) -> void:
 	player_z += movement.y * 9.7 * delta
 	arrange()
 	var difficulty: float = Rules.difficulty_time(elapsed)
-	var speed: float = Rules.course_speed(difficulty)
+	var speed: float = Rules.course_speed(difficulty) * Rules.PACE[run_mode]
 	spawn_clock -= delta
 	if spawn_clock <= 0.0:
 		spawn_wave()
-		spawn_clock += encounters.next_interval(difficulty)
+		spawn_clock += encounters.next_interval(difficulty) / Rules.PACE[run_mode]
 	# Keep phase in normal-fire seconds: collection/expiry changes cadence
 	# immediately without discarding the partial interval or fixed-step remainder.
 	fire_clock -= delta * fire_boost.rate_multiplier()
@@ -616,7 +635,7 @@ func finish() -> void:
 	lcd.set_playing(true)
 	message.visible = true
 	sound.play_effect("defeat")
-	message.text = "FLEET LOST\n\nTOP 10 SCORE!\n\n[ENTER / SPACE]\nENTER YOUR NAME" if pending_high_score else "FLEET LOST\n\n[ENTER / SPACE] START"
+	message.text = "FLEET LOST\n\nTOP 10 SCORE!\n\n[ENTER / SPACE]\nENTER YOUR NAME" if pending_high_score else "FLEET LOST\n\n[ENTER / SPACE]\nCHOOSE DIFFICULTY"
 
 func begin_high_score() -> void:
 	defeat_hold_remaining = 0.0

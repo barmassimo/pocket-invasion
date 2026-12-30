@@ -34,6 +34,10 @@ fractional window scales. Check bar thickness and alignment through the bounce.
 At 135% scale, compare a moving, partially filled bar at constant HP across
 40 frames. Align the outer corners and compare the dark pixels of the border
 and fill separately from the background grid.
+For HP spacing, move an 88 HP target diagonally for 60 frames in fullscreen
+and at 120%, 125% and 135%. Align crops to the bar and compare the columns
+occupied by dark numeral pixels. Hide the LCD overlay for pixel comparisons
+to exclude the stationary grid.
 Headless checks cover rules and state. Check readability, controls and affected
 encounters in the real window, listen to audio changes, and smoke-test exports
 on their target platforms. Measure the busiest intended encounter before making

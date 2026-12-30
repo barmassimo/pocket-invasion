@@ -5,6 +5,13 @@
 `game/scripts/main.gd` owns run state, fixed-step movement, spawning, swept
 projectile/contact tests, pickups, defeat timing and restart. Rules and limits
 live in `invasion_rules.gd`; seeded encounter planning is in `encounters.gd`.
+The LCD retains the selected difficulty for the session. The difficulty
+screen stops the briefing cycle and cancels the defeat timer. After 30 seconds
+without a selection, the LCD requests the same return as Backspace. A new run
+copies it and initializes the score once. Pace multiplies course speed and
+divides subsequent wave intervals. The first spawn, HP curves, reward values
+and mission clock are independent of this setting.
+
 Below 15 fighters, recovery containment ships appear in the first wave, then
 with a 45.7276% per-wave chance or forcibly after two skipped waves (54.43% of
 waves on average). Their +1 reward stays fixed. The first three planned
@@ -32,7 +39,10 @@ visibility during recapture. The row stays centered on the projected hull,
 including at walls. Initial HP reserves space for fixed 12 px digits on the
 right. The bar takes the remaining width. The viewport transform includes
 window stretch. Round the origin, border and fill independently in physical
-pixels so movement cannot change the thickness of the bar.
+pixels so movement cannot change the thickness of the bar. Draw the number
+and its outline at the same integer pixel offset from the bar. Convert the
+12 px font size to physical pixels once and use 1× oversampling to keep
+glyph spacing stable at fractional scales.
 
 Targets, target motion and rescue pickups have focused scripts. MultiMesh batches
 render fighters and bullets while simulation positions remain separate.
@@ -153,7 +163,8 @@ including blank lines, to keep the paragraph clear of the page navigation.
 
 The main script loads `LocalHighScores` at startup. A qualifying defeat freezes
 the course for three physics-timed seconds; Enter/Space can advance immediately
-to name entry. Other defeats retain the ten-second hold and immediate restart.
+to name entry. Other defeats retain the ten-second hold. Enter/Space opens
+difficulty selection immediately from that hold or any briefing page.
 Name entry consumes keyboard input before normal shortcuts. Confirm emits the
 name to main, which records and saves exactly once, stops audio and returns to
 the briefing cycle. Starting a run clears pending entry and all previous run
