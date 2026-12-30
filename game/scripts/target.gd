@@ -8,7 +8,6 @@ var reward: int
 var kind: int
 var size_tier: int
 var half: Vector2
-var caption: Label3D
 var reward_caption: Label3D
 var body: MeshInstance3D
 var emblem: MeshInstance3D
@@ -57,8 +56,7 @@ func advance_assembly(delta: float) -> void:
 	emblem.visible = growth > 0.0
 	body.scale = Vector3.ONE * maxf(0.001, growth)
 	emblem.scale = body.scale
-	caption.visible = growth >= 1.0
-	reward_caption.visible = caption.visible
+	reward_caption.visible = growth >= 1.0
 	if assembly_age >= InvasionRules.RECAPTURE_RELEASE_END:
 		assembly_age = -1.0
 		assembly_captor = null
@@ -90,13 +88,10 @@ func setup(type: int, health: int, gain: int, tier: int = 1) -> void:
 			(pilot.material_override as StandardMaterial3D).render_priority = 1
 			add_child(pilot)
 			pilots.append(pilot)
-	caption = make_caption(40)
-	caption.position = Vector3(0, Art.PLANE_HEIGHT, -half.y - 0.57 / Art.projection_scale())
-	add_child(caption)
 	reward_caption = make_caption(36)
 	reward_caption.position = Vector3(0, Art.PLANE_HEIGHT, half.y + 0.23)
 	add_child(reward_caption)
-	refresh()
+	reward_caption.text = "FIRE x2" if kind == InvasionRules.BOOST_KIND else "+%d" % reward
 
 func make_caption(font_size: int) -> Label3D:
 	var label := Label3D.new()
@@ -111,10 +106,6 @@ func make_caption(font_size: int) -> Label3D:
 	label.font = lcd_font
 	return label
 
-func refresh() -> void:
-	caption.text = "HP %d" % hp
-	reward_caption.text = "FIRE x2" if kind == InvasionRules.BOOST_KIND else "+%d" % reward
-
 func is_alien() -> bool:
 	return kind == 1 or kind == 2
 
@@ -127,7 +118,6 @@ func travel_speed(course_speed: float) -> float:
 func hit(damage: int = 1) -> bool:
 	hp = maxi(0, hp - damage)
 	flash = 0.09
-	refresh()
 	return hp <= 0
 
 func animate(delta: float) -> void:

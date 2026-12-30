@@ -38,6 +38,8 @@
 - Fleet ships use the matching curved A3 hull and a largely window-filling intact
   terrestrial fighter held by two rounded olive C-clamps. Scale the whole design
   proportionally across tiers.
+- Keep HP numbers at 12 px to the right of the bar. Shorten the bar to fit
+  the hull without shrinking or compressing the digits.
 - Keep the rare, armed egg carriers at 30 HP or more, marked `FIRE x2`. Preserve
   their source layers in `docs/art-concepts/egg-original/` and copies in runtime
   assets. Their `POW` modules have an alien-energy aura. Collection doubles firing

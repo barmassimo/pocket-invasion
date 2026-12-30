@@ -27,8 +27,12 @@ factor rounded to whole fighters, independent of elapsed time and HP rolls.
 Recovery, recapture and POW health follow separate rules.
 
 `health_indicators.gd` projects live targets onto a canvas below the HUD.
-The bar uses initial HP after applying the carrier minimum and follows HP
-label visibility during recapture.
+The bar uses initial HP after applying the carrier minimum and follows reward
+visibility during recapture. The row stays centered on the projected hull,
+including at walls. Initial HP reserves space for fixed 12 px digits on the
+right. The bar takes the remaining width. The viewport transform includes
+window stretch. Round the origin, border and fill independently in physical
+pixels so movement cannot change the thickness of the bar.
 
 Targets, target motion and rescue pickups have focused scripts. MultiMesh batches
 render fighters and bullets while simulation positions remain separate.

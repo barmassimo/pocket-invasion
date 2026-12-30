@@ -4,7 +4,8 @@
 
 ### Added
 
-- Show a horizontal HP bar above each target.
+- Show a horizontal bar with remaining HP on the right above each target.
+  The bar and number follow the hull all the way to the walls.
 
 ### Fixed
 

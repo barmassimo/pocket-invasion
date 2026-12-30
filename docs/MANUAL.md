@@ -14,7 +14,8 @@
 On the Web, click the game to give it keyboard focus. Use F for fullscreen
 if the browser captures F11.
 
-The bar shows the fraction of initial HP remaining.
+The bar shows the fraction of initial HP remaining. The number on its
+right shows how many HP are left.
 
 - **Aim by moving.** Your fleet fires automatically. Read HP above each
   target and its reward below. Alien ships pay 10 points per initial HP.

@@ -29,6 +29,11 @@ source copy without `game/.godot/`.
 The checks compare extreme HP rolls across adjacent alien sizes every second
 from 30 seconds to 30 minutes and verify points in seeded waves.
 Check that damage shortens the HP bar and leaves the reward unchanged.
+Follow small targets with multi-digit HP to both walls at native and
+fractional window scales. Check bar thickness and alignment through the bounce.
+At 135% scale, compare a moving, partially filled bar at constant HP across
+40 frames. Align the outer corners and compare the dark pixels of the border
+and fill separately from the background grid.
 Headless checks cover rules and state. Check readability, controls and affected
 encounters in the real window, listen to audio changes, and smoke-test exports
 on their target platforms. Measure the busiest intended encounter before making

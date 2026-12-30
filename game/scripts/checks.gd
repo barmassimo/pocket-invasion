@@ -501,7 +501,7 @@ func check_pickup_recapture(game: Node3D) -> void:
 	check(game.pickups.is_empty() and game.recapture.flashes.size() == 1 and game.squad.size() == 1 and game.score == 0 and alien.hp == 100, "Recapture replaces the pickup without granting rewards or damaging the alien")
 	var captive: CourseTarget = game.targets[1]
 	check(captive.kind == 0 and captive.hp == 10 and captive.initial_hp == 10 and captive.size_tier == 0 and captive.reward == 4, "Recapture creates a small 10-HP containment ship preserving every captive fighter")
-	check(captive.is_assembling() and not captive.body.visible and not captive.caption.visible, "Recapture starts with the tractor beam rather than a full-size hull appearing")
+	check(captive.is_assembling() and not captive.body.visible and not captive.reward_caption.visible, "Recapture starts with the tractor beam rather than a full-size hull appearing")
 	Main.Motion.advance(game.targets, 6.0, 0.40)
 	var growth: float = captive.body.scale.x
 	check(growth > 0.0 and growth < 1.0 and is_equal_approx(alien.position.x - captive.position.x, alien.half.x + captive.half.x * growth) and captive.position.z == alien.position.z, "Growing containment stays attached to the moving captor's edge")
@@ -510,7 +510,7 @@ func check_pickup_recapture(game: Node3D) -> void:
 	check(is_equal_approx(captive.body.scale.x, growth) and is_equal_approx(captive.assembly_age, 0.40), "Pause freezes containment growth and attachment")
 	game.running = true
 	Main.Motion.advance(game.targets, 6.0, Rules.RECAPTURE_RELEASE_END - 0.40 + 0.02)
-	check(not captive.is_assembling() and captive.body.scale == Vector3.ONE and captive.caption.visible and captive.reward_caption.visible and Main.Motion.penetration(alien, captive).length() < 0.0001, "Conversion reaches full size and smoothly opens hull and label clearance")
+	check(not captive.is_assembling() and captive.body.scale == Vector3.ONE and captive.reward_caption.visible and Main.Motion.penetration(alien, captive).length() < 0.0001, "Conversion reaches full size and smoothly opens hull and label clearance")
 	var release_gap: float = absf(captive.position.x - alien.position.x) - alien.half.x - captive.half.x
 	check(release_gap >= Rules.RECAPTURE_RELEASE_GAP - 0.0001 and release_gap <= Rules.RECAPTURE_RELEASE_GAP + Rules.RECAPTURE_RELEASE_DRIFT * 0.03, "Released containment retains the halved gap without collision separation pushing it away")
 	var relative_x: float = captive.position.x - alien.position.x
@@ -816,6 +816,15 @@ func run() -> void:
 	var damaged: CourseTarget = game.spawn_target(0, -12, 1, 43, 430, 2)
 	damaged.hit(21)
 	check(damaged.initial_hp == 43 and damaged.hp == 22 and damaged.reward_caption.text == "+430", "Damage reduces bar fill while preserving initial HP and reward")
+	const Meter = preload("res://scripts/health_indicators.gd")
+	var fits: bool = Meter.NUMBER_SIZE == 12
+	for tier_scale: float in Rules.SIZE_SCALES:
+		var radius: float = 0.90 * tier_scale * 800.0 / game.camera.size
+		for value: String in ["5", "10", "333", "1234", "12345"]:
+			var digits: int = ceili(Meter.FONT.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x)
+			var total: int = Meter.row_width(radius, digits)
+			fits = fits and total <= radius * 2.0 and total >= digits + Meter.GAP + Meter.MIN_BAR
+	check(fits, "HP bars and full-size 12 px numbers fit every hull through five digits")
 	game.reset_run(true, 123)
 	var carrier: CourseTarget = game.spawn_target(0, -12, Rules.BOOST_KIND, 1, 1, 0)
 	check(game.health_indicators.targets == [carrier] and carrier.initial_hp == 30, "After restart the HP bar uses the new carrier health floor")
