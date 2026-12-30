@@ -22,9 +22,11 @@ if the browser captures F11.
 | Medium / On the Payroll (default) | 1000 | 100% |
 | Hard / No Return Ticket | 2500 | 115% |
 
+Blinking corners mark the selected difficulty. A short beep signals a change
+and two rising tones confirm the start of a run.
 Pace changes how fast targets approach and how often waves arrive.
 Each run starts with the listed points. Target rewards stay the same.
-After defeat, press Enter or Space to select difficulty immediately.
+After defeat, press Enter or Space at the NEW GAME prompt to select difficulty.
 If you earned a Top 10 spot, save your name first. The previous choice
 stays highlighted until you change it or close the game.
 After 30 seconds of inactivity on the difficulty screen, the briefing

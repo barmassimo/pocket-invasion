@@ -5,6 +5,7 @@ signal volume_changed(percent: float)
 signal mute_requested
 signal name_confirmed(player_name: String)
 signal difficulty_requested
+signal difficulty_changed
 signal difficulty_timed_out
 signal start_requested
 
@@ -26,6 +27,7 @@ var demo: AttractDemo
 var intro: StoryIntro
 var attract_clock: float = 0.0
 var attract_active: bool = false
+var show_retry: bool = false
 var selected_mode: int = Rules.Difficulty.MEDIUM
 var soldiers: int = 4
 var ships_caption_visible: bool = true
@@ -63,10 +65,12 @@ func _ready() -> void:
 	add_child(page_navigation)
 	page_navigation.draw.connect(draw_page_navigation)
 	mode_menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mode_menu.draw.connect(draw_mode_corners)
 	add_child(mode_menu)
 	add_page_button(Vector2(46, 462), Vector2(283, 44), "", "Choose difficulty", difficulty_requested.emit)
 	for i: int in range(Rules.MODES.size()):
-		add_page_button(Vector2(383, 190 + i * 115), Vector2(290, 98), "", Rules.MODES[i], select_mode.bind(i), mode_menu)
+		var row := mode_bounds(i)
+		add_page_button(row.position, row.size, "", Rules.MODES[i], select_mode.bind(i), mode_menu)
 	add_page_button(Vector2(383, 603), Vector2(290, 48), "", "Start", start_requested.emit, mode_menu)
 	add_page_button(Vector2(434, 651), Vector2(32, 32), "<", "Previous page (Left arrow)", func() -> void: step_page(-1))
 	for page: int in range(PAGE_COUNT):
@@ -146,6 +150,7 @@ func _ready() -> void:
 	add_child(copyright_label)
 
 func set_playing(playing: bool) -> void:
+	show_retry = false
 	mode_menu.hide()
 	entering_name = false
 	name_error_flash_remaining = 0.0
@@ -172,6 +177,7 @@ func show_difficulty() -> void:
 	page_navigation.hide()
 	mode_menu.show()
 	mode_idle_time = 0.0
+	mode_menu.queue_redraw()
 
 func begin_name_entry(points: int, rank: int) -> void:
 	set_playing(true)
@@ -250,7 +256,11 @@ func current_page() -> int:
 func select_mode(index: int) -> void:
 	if mode_menu.visible:
 		mode_idle_time = 0.0
-		selected_mode = posmod(index, Rules.MODES.size())
+		var next_mode := posmod(index, Rules.MODES.size())
+		if selected_mode != next_mode:
+			selected_mode = next_mode
+			difficulty_changed.emit()
+		mode_menu.queue_redraw()
 		queue_redraw()
 
 func step_page(direction: int) -> void:
@@ -278,9 +288,12 @@ func draw_page_navigation() -> void:
 
 func _process(delta: float) -> void:
 	if mode_menu.visible:
+		var corners_were_visible := mode_corners_visible()
 		mode_idle_time += delta
 		if mode_idle_time >= MODE_IDLE_SECONDS:
 			difficulty_timed_out.emit()
+		elif corners_were_visible != mode_corners_visible():
+			mode_menu.queue_redraw()
 		return
 	if entering_name:
 		if name_error_flash_remaining > 0.0:
@@ -335,6 +348,8 @@ func _draw() -> void:
 		draw_high_scores()
 	else:
 		draw_game_status()
+		if show_retry:
+			draw_new_game_prompt(Vector2(PLAYFIELD_CENTER_X, 390))
 	if entering_name:
 		draw_name_entry()
 	if mode_menu.visible:
@@ -358,6 +373,11 @@ func draw_game_status() -> void:
 	segment_text("%02d" % Rules.threat_level(float(seconds)), Vector2(47, 443), 34)
 	draw_line(Vector2(46, 626), Vector2(329, 626), INK)
 
+func draw_new_game_prompt(center: Vector2) -> void:
+	var bounds := Rect2((center - Vector2(141.5, 22)).round(), Vector2(283, 44))
+	draw_rect(bounds, INK)
+	draw_string(lcd_font, bounds.position + Vector2(0, 28), "[ENTER / SPACE] NEW GAME", HORIZONTAL_ALIGNMENT_CENTER, bounds.size.x, 17, Color("c4cca5"))
+
 func draw_high_scores() -> void:
 	caption(Vector2(46, 108), "TOP 10", 20)
 	caption(Vector2(46, 132), "PILOT", 12)
@@ -374,27 +394,41 @@ func draw_high_scores() -> void:
 	if entering_name:
 		return
 	if attract_active:
-		draw_rect(Rect2(46, 462, 283, 44), INK)
-		draw_string(lcd_font, Vector2(46, 490), "[ENTER / SPACE] NEW GAME", HORIZONTAL_ALIGNMENT_CENTER, 283, 17, Color("c4cca5"))
+		draw_new_game_prompt(Vector2(187.5, 484))
 	caption(Vector2(46, 546), "HOW TO PLAY", 19)
 	var lines: Array[String] = ["[WASD / ARROWS] MOVE", "FIRE IS AUTOMATIC", "[P] PAUSE   [M] MUTE", "[F / F11] FULLSCREEN", "[ESC] EXIT FULLSCREEN"]
 	for i: int in range(lines.size()):
 		caption(Vector2(46, 578 + i * 29), lines[i], 15)
+
+func mode_bounds(index: int) -> Rect2:
+	return Rect2(383, 190 + index * 115, 290, 98)
+
+func mode_corners_visible() -> bool:
+	return fposmod(mode_idle_time, 1.0) < 0.5
+
+func draw_mode_corners() -> void:
+	if not mode_corners_visible():
+		return
+	var frame := mode_bounds(selected_mode).grow(5)
+	for x: int in [-1, 1]:
+		for y: int in [-1, 1]:
+			var corner := frame.get_center() + frame.size * Vector2(x, y) * 0.5
+			mode_menu.draw_rect(Rect2(corner, Vector2(-18 * x, -3 * y)).abs(), INK)
+			mode_menu.draw_rect(Rect2(corner, Vector2(-3 * x, -18 * y)).abs(), INK)
 
 func draw_difficulty() -> void:
 	draw_string(lcd_font, Vector2(383, 107), "CHOOSE DIFFICULTY", HORIZONTAL_ALIGNMENT_CENTER, 290, 26, INK)
 	draw_string(lcd_font, Vector2(383, 147), "[UP / DOWN] OR CLICK", HORIZONTAL_ALIGNMENT_CENTER, 290, 16, INK)
 	var paper := Color("c4cca5")
 	for i: int in range(Rules.MODES.size()):
-		var y: int = 190 + i * 115
+		var row := mode_bounds(i)
+		var y: float = row.position.y
 		var selected: bool = i == selected_mode
 		var ink: Color = paper if selected else INK
-		draw_rect(Rect2(383, y, 290, 98), INK, selected)
-		draw_string(lcd_font, Vector2(397, y + 32), Rules.MODES[i], HORIZONTAL_ALIGNMENT_LEFT, 130, 23, ink)
-		draw_string(lcd_font, Vector2(527, y + 30), "+%d PTS" % Rules.START_POINTS[i], HORIZONTAL_ALIGNMENT_RIGHT, 131, 18, ink)
-		draw_string(lcd_font, Vector2(397, y + 58), Rules.CALLSIGNS[i], HORIZONTAL_ALIGNMENT_LEFT, 260, 17, ink)
-		draw_string(lcd_font, Vector2(397, y + 83), "WAVE PACE  %d%%" % roundi(Rules.PACE[i] * 100), HORIZONTAL_ALIGNMENT_LEFT, 260, 14, ink)
-	draw_string(lcd_font, Vector2(383, 555), "POINTS AWARDED AT START", HORIZONTAL_ALIGNMENT_CENTER, 290, 15, INK)
+		draw_rect(row, INK, selected)
+		draw_string(lcd_font, Vector2(397, y + 43), Rules.MODES[i], HORIZONTAL_ALIGNMENT_LEFT, 130, 23, ink)
+		draw_string(lcd_font, Vector2(527, y + 41), "+%d PTS" % Rules.START_POINTS[i], HORIZONTAL_ALIGNMENT_RIGHT, 131, 18, ink)
+		draw_string(lcd_font, Vector2(397, y + 69), Rules.CALLSIGNS[i], HORIZONTAL_ALIGNMENT_LEFT, 260, 17, ink)
 	draw_rect(Rect2(383, 603, 290, 48), INK)
 	draw_string(lcd_font, Vector2(383, 634), "[ENTER / SPACE] START", HORIZONTAL_ALIGNMENT_CENTER, 290, 18, paper)
 	draw_string(lcd_font, Vector2(383, 700), "[BACKSPACE] BRIEFING", HORIZONTAL_ALIGNMENT_CENTER, 290, 15, INK)

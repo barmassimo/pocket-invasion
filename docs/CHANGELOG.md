@@ -4,6 +4,8 @@
 
 ### Added
 
+- Play short sound cues when changing difficulty and starting a run.
+
 - Return to the briefing after 30 seconds idle on the difficulty screen.
 
 - Choose Easy, Medium (default) or Hard before each run, including retries. Each changes
@@ -19,6 +21,11 @@
 - Keep hostile energy orbs visible in front of enemy hulls and cockpit artwork.
 
 ### Changed
+
+- Mark the selected difficulty with blinking corners and remove the wave pace percentages
+  and starting points caption from the menu.
+
+- Show the briefing's `[ENTER / SPACE] NEW GAME` prompt after a defeat outside the Top 10.
 
 - Raise the default Top 10 to 3000–9000 points. Saved tables stay unchanged.
 

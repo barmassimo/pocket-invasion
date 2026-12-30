@@ -208,6 +208,7 @@ func build_ui() -> void:
 	lcd.name_confirmed.connect(save_high_score)
 	lcd.start_requested.connect(reset_run)
 	lcd.difficulty_requested.connect(open_difficulty)
+	lcd.difficulty_changed.connect(sound.play_effect.bind("select"))
 	lcd.difficulty_timed_out.connect(return_to_demo)
 	lcd.high_scores = high_scores
 	recapture = Recapture.new() as RecaptureFlash
@@ -268,6 +269,8 @@ func reset_run(play: bool = true, seed_override: int = -1) -> void:
 	arrange()
 	running = play
 	sound.set_music_playing(play)
+	if play:
+		sound.play_effect("start")
 	started = play
 	pending_high_score = false
 	defeat_hold_remaining = 0.0
@@ -635,7 +638,8 @@ func finish() -> void:
 	lcd.set_playing(true)
 	message.visible = true
 	sound.play_effect("defeat")
-	message.text = "FLEET LOST\n\nTOP 10 SCORE!\n\n[ENTER / SPACE]\nENTER YOUR NAME" if pending_high_score else "FLEET LOST\n\n[ENTER / SPACE]\nCHOOSE DIFFICULTY"
+	lcd.show_retry = not pending_high_score
+	message.text = "FLEET LOST\n\nTOP 10 SCORE!\n\n[ENTER / SPACE]\nENTER YOUR NAME" if pending_high_score else "FLEET LOST"
 
 func begin_high_score() -> void:
 	defeat_hold_remaining = 0.0

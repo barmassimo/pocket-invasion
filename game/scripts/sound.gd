@@ -17,6 +17,8 @@ var hit_clock: float = 0.0
 
 func _ready() -> void:
 	# Original synthesized PCM effects; no external audio files or dependencies.
+	create_effect("select", [880.0], 0.055, 0.0, -24.0)
+	create_effect("start", [660.0, 990.0], 0.15, 0.0, -20.0)
 	create_effect("shot", [1250.0, 650.0], 0.065, 0.25, -22.0)
 	create_effect("hit", [360.0, 180.0], 0.055, 0.45, -25.0)
 	create_effect("break", [125.0, 55.0], 0.20, 0.70, -16.0)

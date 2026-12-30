@@ -634,7 +634,7 @@ func check_high_scores(game: Node3D) -> void:
 	game.score = 5200
 	game.finish()
 	game._physics_process(2.99)
-	check(not game.lcd.entering_name and game.pending_high_score, "Qualifying defeat waits three seconds before name entry")
+	check(not game.lcd.entering_name and game.pending_high_score and not game.lcd.show_retry, "Qualifying defeat waits three seconds before name entry")
 	game._physics_process(0.02)
 	check(game.lcd.entering_name and not game.lcd.attract_active and not game.running and game.sound.fanfare_active and not game.sound.music_active, "Qualifying defeat opens name entry with the exclusive victory loop")
 	check(game.lcd.volume_slider.visible and game.lcd.speaker_button.visible and game.lcd.version_label.visible, "Musical name entry retains sound controls and version")
@@ -743,10 +743,13 @@ func run() -> void:
 	control_key.keycode = KEY_SPACE
 	game._unhandled_key_input(control_key)
 	check(game.lcd.mode_menu.visible and not game.running and not game.lcd.attract_active, "New game opens a separate difficulty screen")
+	game.lcd.select_mode(game.lcd.selected_mode)
+	check(not game.sound.players["select"].playing, "Selecting the current row stays silent")
 	game.lcd._process(29.5)
 	check(game.lcd.mode_menu.visible and game.lcd.is_processing(), "Difficulty remains open before 30 seconds")
 	control_key.keycode = KEY_DOWN
 	game._unhandled_key_input(control_key)
+	check(game.sound.players["select"].playing, "Changing difficulty plays a short cue")
 	game.lcd._process(29.5)
 	check(game.lcd.mode_menu.visible and game.lcd.selected_mode == Rules.Difficulty.HARD, "Changing difficulty restarts the idle timer")
 	game.lcd._process(0.5)
@@ -760,6 +763,7 @@ func run() -> void:
 	game._unhandled_key_input(control_key)
 	game._unhandled_key_input(control_key)
 	check(game.running and not game.lcd.mode_menu.visible, "Space confirms difficulty")
+	check(game.sound.players["start"].playing, "Starting a run plays the confirmation cue")
 	check(not game.lcd.version_label.visible and not game.lcd.copyright_label.visible and game.lcd.volume_slider.visible and game.lcd.speaker_button.visible, "Gameplay footer shows only audio controls")
 	game.score = 123
 	for code: Key in [KEY_ENTER, KEY_SPACE]:
@@ -843,6 +847,7 @@ func run() -> void:
 	game.finish()
 	check(not game.sound.music_active and game.sound.music.stream_paused, "Defeat suspends music before the defeat effect and silent demo")
 	check(not game.lcd.demo.visible and game.message.visible and not game.running, "Defeat holds the final course with a restart prompt")
+	check(game.lcd.show_retry and game.message.text == "FLEET LOST", "Defeat uses the briefing's New Game prompt below Fleet Lost")
 	var frozen_target: CourseTarget = game.spawn_target(2, -10, 1, 20, 50)
 	var frozen_position: Vector3 = frozen_target.position
 	var frozen_elapsed: float = game.elapsed
