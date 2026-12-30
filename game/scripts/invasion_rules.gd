@@ -28,7 +28,7 @@ const BOOST_DURATION: float = 10.0
 const BOOST_FIRE_RATE: float = 2.0
 const MAX_BOOST_PICKUPS: int = 16
 const RECAPTURE_SEEK_RANGE: float = 1.6
-const RECAPTURE_HEALTH: int = 5
+const RECAPTURE_HEALTH: int = 10
 const RECAPTURE_GROW_START: float = 0.25
 const RECAPTURE_GROW_END: float = 0.70
 const RECAPTURE_RELEASE_END: float = 0.90
@@ -40,18 +40,18 @@ const START_DIFFICULTY_SECONDS: float = 60.0
 const DISPLAY_START_THREAT: int = 1
 const COURSE_SPEED_MULTIPLIER: float = 1.3
 const RECOVERY_HEALTH: int = 5
-const RECOVERY_FLEET_THRESHOLD: int = 30
-const CONTAINMENT_FLEET_THRESHOLD: int = 45
+const RECOVERY_FLEET_THRESHOLD: int = 15
+const CONTAINMENT_FLEET_THRESHOLD: int = 35
 const OPENING_CAPTIVE_SHIPS: int = 3
-const RECOVERY_HEALTH_OPTIONS: Array[int] = [5, 10]
+const RECOVERY_HEALTH_OPTIONS: Array[int] = [5, 6]
 const RECOVERY_MAX_SKIPPED_WAVES: int = 2
 # With two skipped waves allowed, this yields 54.43% recovery waves on average:
 # halfway between the original 60.61% and the reduced 48.25%.
 const RECOVERY_CHANCE: float = 0.457276
 const OPENING_SCORE_SECONDS: float = 30.0
 const OPENING_SCORE_HEALTH: Array[int] = [0, 5, 6]
-const ALIEN_HEALTH_LINEAR: Array[float] = [0.0, 18.0, 24.0]
-const ALIEN_HEALTH_POWER: Array[float] = [0.0, 8.0, 10.0]
+const ALIEN_HEALTH_LINEAR: float = 21.0
+const ALIEN_HEALTH_POWER: float = 9.0
 const ALIEN_HEALTH_EXPONENT: float = 1.6
 const BULLET_SPEED: float = 28.0
 const MAX_ENERGY_ORBS: int = 64
@@ -66,31 +66,36 @@ const ORB_FORWARD_SPEED: float = 3.0
 const ORB_ACCELERATION: float = 4.0
 const ORB_LIFETIME: float = 6.0
 const SIZE_SCALES: Array[float] = [0.8, 1.0, 1.25, 1.5, 1.8]
-const SIZE_HEALTH: Array[float] = [0.7, 1.0, 1.5, 4.0, 7.0]
-const SQUAD_REWARDS: Array[int] = [1, 2, 4, 8, 16]
+const HEALTH_VARIATION: float = 0.05
+const POINTS_PER_HP: int = 10
 
 static func alien_fire_rate(survival_time: float) -> float:
 	var progress: float = clampf(survival_time / ALIEN_FIRE_RAMP, 0.0, 1.0)
 	return lerpf(ALIEN_INITIAL_FIRE_RATE, 1.0, progress)
 
+static func hull_strength(tier: int) -> float:
+	# Reinforced hulls start at the first two-pilot size (1.25² × 1.28 = 2).
+	var armor: float = 1.28 if tier >= 2 else 1.0
+	return snappedf(SIZE_SCALES[tier] * SIZE_SCALES[tier] * armor, 0.0001)
+
 static func target_health(kind: int, elapsed: float, variation: float, tier: int = 1) -> int:
 	if kind == BOOST_KIND:
-		return maxi(BOOST_MIN_HEALTH, roundi((40.0 + maxf(0.0, elapsed - START_DIFFICULTY_SECONDS) * 0.08) * variation * SIZE_HEALTH[tier]))
+		return maxi(BOOST_MIN_HEALTH, roundi((40.0 + maxf(0.0, elapsed - START_DIFFICULTY_SECONDS) * 0.08) * variation * 0.7))
 	if kind != 0:
 		# Alien growth starts after the easy opening, without the difficulty offset.
 		var minutes: float = maxf(0.0, elapsed - START_DIFFICULTY_SECONDS - OPENING_SCORE_SECONDS) / 60.0
-		var base: float = float(OPENING_SCORE_HEALTH[kind]) / SIZE_HEALTH[0]
-		var health: float = base + ALIEN_HEALTH_LINEAR[kind] * minutes + ALIEN_HEALTH_POWER[kind] * pow(minutes, ALIEN_HEALTH_EXPONENT)
-		return maxi(1, roundi(health * variation * SIZE_HEALTH[tier]))
+		var base: float = float(OPENING_SCORE_HEALTH[kind]) / hull_strength(0)
+		var health: float = base + ALIEN_HEALTH_LINEAR * minutes + ALIEN_HEALTH_POWER * pow(minutes, ALIEN_HEALTH_EXPONENT)
+		return maxi(1, roundi(health * variation * hull_strength(tier)))
 	# Small reinforcement crates remain recoverable with a single soldier.
 	if kind == 0 and tier == 0:
 		return RECOVERY_HEALTH
 	# Modest time-based growth, independent of squad size: gaining soldiers pays off.
-	var base: float = [18.0, 24.0, 32.0][kind]
-	var growth: float = [0.30, 0.40, 0.50][kind]
+	var base: float = 18.0
+	var growth: float = 0.30
 	var minutes: float = maxf(0.0, elapsed) / 60.0
-	var escalation: float = [12.0, 18.0, 24.0][kind] * pow(minutes, 2.2)
-	return maxi(1, roundi((base + elapsed * growth + escalation) * variation * SIZE_HEALTH[tier]))
+	var escalation: float = 12.0 * pow(minutes, 2.2)
+	return maxi(1, roundi((base + elapsed * growth + escalation) * variation * hull_strength(tier)))
 
 static func difficulty_time(survival_time: float) -> float:
 	return START_DIFFICULTY_SECONDS + survival_time
@@ -113,12 +118,12 @@ static func encounter_pressure(elapsed: float) -> float:
 	var minutes: float = maxf(0.0, elapsed) / 60.0
 	return 1.0 + 0.22 * log(1.0 + maxf(0.0, elapsed) / 45.0) + 0.1 * pow(minutes, 1.3)
 
-static func target_reward(kind: int, tier: int, score_roll: int = 5) -> int:
-	if kind == BOOST_KIND:
-		return 1
-	if kind == 0:
-		return SQUAD_REWARDS[tier]
-	return clampi(score_roll, 4, 7) * 10 * (1 << tier)
+static func reinforcement_count(tier: int) -> int:
+	# Normalize against standard HP so late waves stay within fleet limits.
+	return roundi(2.0 * hull_strength(tier))
+
+static func score_reward(initial_hp: int) -> int:
+	return initial_hp * POINTS_PER_HP
 
 static func offsets(count: int) -> Array[Vector3]:
 	var result: Array[Vector3] = []

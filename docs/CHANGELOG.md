@@ -2,27 +2,36 @@
 
 ## Unreleased
 
+### Added
+
+- Show a horizontal HP bar above each target.
+
 ### Fixed
 
 - Keep hostile energy orbs visible in front of enemy hulls and cockpit artwork.
 
 ### Changed
 
-- Suspend new containment arrivals at 45 fighters and blink the `SHIPS` label.
-  Collection can still take the fleet above 45, and arrivals resume below 45.
-- From 30 to 44 fighters, spawn tougher containment ships in new waves.
-  The first wave after dropping below 30 includes a small recovery ship.
+- Scale HP with hull area and reinforce the three largest sizes. Reduce
+  normal HP variation from ±15% to ±5%. The two largest containment sizes
+  now release 6 and 8 fighters.
+- Award 10 points per initial alien HP. Existing high scores remain saved
+  under the previous scoring scale.
+- Suspend new containment arrivals at 35 fighters and blink the `SHIPS` label.
+  Collection can still take the fleet above 35, and arrivals resume below 35.
+- From 15 to 34 fighters, spawn tougher containment ships in new waves.
+  The first wave after dropping below 15 includes a small recovery ship.
 - Keep waiting POW modules rigid with a gentle bob; slowly rotate the surrounding
   energy in screen space and pulse its opacity without deforming either layer.
-- Recaptured fighters return as 5-HP containment ships beside their captor,
+- Recaptured fighters return as 10-HP containment ships beside their captor,
   keeping their fighter reward and the tractor-beam animation. The new hull
   grows against the captor's side and detaches into independent movement in
   an accelerated version of the intro's conversion animation, with 0.45 seconds
   of growth and 0.9 seconds for the complete sequence.
-- Make recovery containment ships appear in about 54.4% of waves, guaranteeing
+- Below 15 fighters, offer recovery ships in about 54.4% of waves, guaranteeing
   one within three waves and keeping the +1 fighter reward. The first three
   containment ships of each run have 5 HP with unchanged rewards; subsequent
-  small recovery ships have equally likely 5 or 10 HP.
+  small recovery ships have equally likely 5 or 6 HP.
 - Lower the pitch of alien spaceship explosions.
 - Lower captive-pilot spaceship explosion pitch by 20%.
 - Smooth player fighter and exhaust contours with linear texture filtering and

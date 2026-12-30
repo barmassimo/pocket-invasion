@@ -26,6 +26,9 @@ See `artifacts/import.log` and `artifacts/checks.log`. Score fixtures stay in
 `artifacts/high-scores-test.json`. For fresh-import regressions use a separate
 source copy without `game/.godot/`.
 
+The checks compare extreme HP rolls across adjacent alien sizes every second
+from 30 seconds to 30 minutes and verify points in seeded waves.
+Check that damage shortens the HP bar and leaves the reward unchanged.
 Headless checks cover rules and state. Check readability, controls and affected
 encounters in the real window, listen to audio changes, and smoke-test exports
 on their target platforms. Measure the busiest intended encounter before making

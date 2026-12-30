@@ -25,6 +25,7 @@ var defeat_hold_remaining: float = 0.0
 var pause_blink_time: float = 0.0
 var squad: Array[Node3D] = []
 var targets: Array[CourseTarget] = []
+var health_indicators := preload("res://scripts/health_indicators.gd").new()
 var bullets: Array[MeshInstance3D] = []
 var particles: Array[MeshInstance3D] = []
 var pickups: Array[RescuePickup] = []
@@ -194,6 +195,9 @@ func label_at(at: Vector2, size: int, color: Color) -> Label:
 	return l
 
 func build_ui() -> void:
+	health_indicators.camera = camera
+	health_indicators.targets = targets
+	add_child(health_indicators)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	lcd = Display.new() as LcdDisplay

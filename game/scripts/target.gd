@@ -3,6 +3,7 @@ extends Node3D
 
 const Art = preload("res://scripts/target_art.gd")
 var hp: int
+var initial_hp: int
 var reward: int
 var kind: int
 var size_tier: int
@@ -68,6 +69,7 @@ func setup(type: int, health: int, gain: int, tier: int = 1) -> void:
 	previous_x = position.x
 	previous_z = position.z
 	hp = maxi(InvasionRules.BOOST_MIN_HEALTH, health) if kind == InvasionRules.BOOST_KIND else health
+	initial_hp = hp
 	reward = gain
 	var radius: float = 0.90 * InvasionRules.SIZE_SCALES[tier]
 	# Compensate the elevated camera so the flat hull reads as a circle on screen.
@@ -89,7 +91,7 @@ func setup(type: int, health: int, gain: int, tier: int = 1) -> void:
 			add_child(pilot)
 			pilots.append(pilot)
 	caption = make_caption(40)
-	caption.position = Vector3(0, Art.PLANE_HEIGHT, -half.y - 0.27)
+	caption.position = Vector3(0, Art.PLANE_HEIGHT, -half.y - 0.57 / Art.projection_scale())
 	add_child(caption)
 	reward_caption = make_caption(36)
 	reward_caption.position = Vector3(0, Art.PLANE_HEIGHT, half.y + 0.23)

@@ -36,7 +36,7 @@ func course_plan(seed_value: int) -> Array:
 
 func check_recovery_fleet_threshold(game: Node3D) -> void:
 	game.reset_run(true, 123)
-	for fleet_size: int in [29, 30, 31, 29]:
+	for fleet_size: int in [14, 15, 16, 14]:
 		while game.squad.size() < fleet_size:
 			game.add_soldier()
 		while game.squad.size() > fleet_size:
@@ -49,7 +49,7 @@ func check_recovery_fleet_threshold(game: Node3D) -> void:
 		for target: CourseTarget in game.targets.slice(previous_targets):
 			if target.kind == 0:
 				containment_hp.append(target.hp)
-		var expected_easy: bool = fleet_size < 30
+		var expected_easy: bool = fleet_size < 15
 		check(containment_hp.size() == 1 and (containment_hp[0] <= 15) == expected_easy,
 			"Wave %d at %d fighters spawns the expected containment health tier" % [game.wave, fleet_size])
 
@@ -61,13 +61,13 @@ func check_containment_fleet_threshold(game: Node3D) -> void:
 	var waves_match: bool = true
 	for wave_index: int in range(20):
 		var difficulty: float = Rules.difficulty_time(float(wave_index) * 12.0)
-		var regular_wave: Array[Dictionary] = below.plan(difficulty, wave_index, 44)
-		var limited_wave: Array[Dictionary] = at_limit.plan(difficulty, wave_index, 45)
+		var regular_wave: Array[Dictionary] = below.plan(difficulty, wave_index, 34)
+		var limited_wave: Array[Dictionary] = at_limit.plan(difficulty, wave_index, 35)
 		waves_match = waves_match and regular_wave[0].kind == 0 and limited_wave == regular_wave.slice(1)
-	check(waves_match, "At 45 fighters only the incoming containment slot is removed, including on POW waves")
+	check(waves_match, "At 35 fighters only the incoming containment slot is removed, including on POW waves")
 
 	game.reset_run(true, 123)
-	for i: int in range(44 - Rules.START_SOLDIERS):
+	for i: int in range(34 - Rules.START_SOLDIERS):
 		game.add_soldier()
 	game.arrange()
 	game.spawn_wave()
@@ -75,13 +75,13 @@ func check_containment_fleet_threshold(game: Node3D) -> void:
 	game.spawn_pickup(game.squad[0].position, 1)
 	game.collect_pickups()
 	game.spawn_wave()
-	check(game.squad.size() == 45 and captive in game.targets, "Reaching 45 keeps containment ships already on the field")
+	check(game.squad.size() == 35 and captive in game.targets, "Reaching 35 keeps containment ships already on the field")
 	game.elapsed = 0.25
 	game.update_hud()
-	check(game.lcd.ships_caption_visible, "SHIPS caption is visible in the first blink phase at 45 fighters")
+	check(game.lcd.ships_caption_visible, "SHIPS caption is visible in the first blink phase at 35 fighters")
 	game.elapsed = 0.75
 	game.update_hud()
-	check(not game.lcd.ships_caption_visible and game.lcd.soldiers == 45, "SHIPS caption blinks off while the count stays at 45")
+	check(not game.lcd.ships_caption_visible and game.lcd.soldiers == 35, "SHIPS caption blinks off while the count stays at 35")
 	captive.position = game.squad[0].position
 	game.destroy_target(captive)
 	game.collect_pickups()
@@ -90,14 +90,14 @@ func check_containment_fleet_threshold(game: Node3D) -> void:
 	var has_new_captive: bool = false
 	for target: CourseTarget in game.targets.slice(previous_targets):
 		has_new_captive = has_new_captive or target.kind == 0
-	check(game.squad.size() > 45 and not has_new_captive, "Existing reinforcements can take the fleet above 45 without restarting containment arrivals")
-	game.resolve_contacts(game.squad.slice(44))
+	check(game.squad.size() > 35 and not has_new_captive, "Existing reinforcements can take the fleet above 35 without restarting containment arrivals")
+	game.resolve_contacts(game.squad.slice(34))
 	game.update_hud()
 	previous_targets = game.targets.size()
 	game.spawn_wave()
-	check(game.squad.size() == 44 and game.lcd.ships_caption_visible and game.targets.size() > previous_targets
+	check(game.squad.size() == 34 and game.lcd.ships_caption_visible and game.targets.size() > previous_targets
 		and game.targets[previous_targets].kind == 0 and game.targets[previous_targets].hp > 15,
-		"At 44 fighters the caption stays visible and tough containment ships return on the next wave")
+		"At 34 fighters the caption stays visible and tough containment ships return on the next wave")
 
 func parallel_damage(game: Node3D, count: int) -> int:
 	game.reset_run(true, 123)
@@ -125,7 +125,7 @@ func check_opening_score_targets(game: Node3D) -> void:
 			for item: Dictionary in plan:
 				if item.kind in [1, 2]:
 					aliens += 1
-					valid = valid and item.tier == 0 and item.hp >= 5 and item.hp <= 6 and item.reward >= 40 and item.reward <= 70
+					valid = valid and item.tier == 0 and item.hp >= 5 and item.hp <= 6 and item.reward == 10 * item.hp
 			valid = valid and aliens > 0 and plan.size() <= 3
 	check(valid, "Every opening wave offers small 5-6 HP score aliens across seeds")
 	var generator := Encounters.new()
@@ -154,10 +154,10 @@ func check_health_curves() -> void:
 	for survival: float in [0.0, 30.0, 60.0, 300.0, 1800.0]:
 		var t: float = Rules.difficulty_time(survival)
 		for tier: int in range(5):
-			for variation: float in [0.85, 1.0, 1.15]:
-				var expected: int = 5 if tier == 0 else maxi(1, roundi((18.0 + t * 0.30 + 12.0 * pow(t / 60.0, 2.2)) * variation * Rules.SIZE_HEALTH[tier]))
+			for variation: float in [0.95, 1.0, 1.05]:
+				var expected: int = 5 if tier == 0 else maxi(1, roundi((18.0 + t * 0.30 + 12.0 * pow(t / 60.0, 2.2)) * variation * [0.64, 1.0, 2.0, 2.88, 4.1472][tier]))
 				supplies_unchanged = supplies_unchanged and Rules.target_health(0, t, variation, tier) == expected
-	check(supplies_unchanged, "All egg sizes retain their previous HP curve and fixed small recovery health")
+	check(supplies_unchanged, "Containment HP scales with reinforced area except for small recovery ships")
 	var smooth: bool = true
 	var grows: bool = true
 	var gentler: bool = true
@@ -174,7 +174,7 @@ func check_health_curves() -> void:
 				previous = hp
 			for survival: float in [30.0, 60.0, 180.0, 300.0, 1800.0]:
 				var t: float = Rules.difficulty_time(survival)
-				var old_hp: float = ([24.0, 32.0][kind - 1] + t * [0.4, 0.5][kind - 1] + [18.0, 24.0][kind - 1] * pow(t / 60.0, 2.2)) * Rules.SIZE_HEALTH[tier]
+				var old_hp: float = ([24.0, 32.0][kind - 1] + t * [0.4, 0.5][kind - 1] + [18.0, 24.0][kind - 1] * pow(t / 60.0, 2.2)) * [0.64, 1.0, 2.0, 2.88, 4.1472][tier]
 				gentler = gentler and Rules.target_health(kind, t, 1.0, tier) < roundi(old_hp)
 	check(smooth, "Alien HP starts from 5-6 for small ships at 30 seconds without a health cliff")
 	check(grows and gentler, "Alien HP grows monotonically for ten minutes and stays below the former curve at sampled times and every size")
@@ -500,7 +500,7 @@ func check_pickup_recapture(game: Node3D) -> void:
 	game.recapture_pickups()
 	check(game.pickups.is_empty() and game.recapture.flashes.size() == 1 and game.squad.size() == 1 and game.score == 0 and alien.hp == 100, "Recapture replaces the pickup without granting rewards or damaging the alien")
 	var captive: CourseTarget = game.targets[1]
-	check(captive.kind == 0 and captive.hp == 5 and captive.reward == 4, "Recapture creates a 5-HP containment ship preserving every captive fighter")
+	check(captive.kind == 0 and captive.hp == 10 and captive.initial_hp == 10 and captive.size_tier == 0 and captive.reward == 4, "Recapture creates a small 10-HP containment ship preserving every captive fighter")
 	check(captive.is_assembling() and not captive.body.visible and not captive.caption.visible, "Recapture starts with the tractor beam rather than a full-size hull appearing")
 	Main.Motion.advance(game.targets, 6.0, 0.40)
 	var growth: float = captive.body.scale.x
@@ -522,7 +522,9 @@ func check_pickup_recapture(game: Node3D) -> void:
 	check(not game.recapture.flashes.is_empty(), "Pickup capture uses the slower beam")
 	game.recapture.advance(0.16)
 	check(game.recapture.flashes.is_empty(), "Slower capture beam expires cleanly")
-	check(not captive.hit(4) and captive.hit(), "Recaptured containment requires exactly five normal hits")
+	for shot: int in range(9):
+		check(not captive.hit() and captive.hp == 9 - shot, "Recaptured containment survives hit %d" % (shot + 1))
+	check(captive.hit(), "The tenth normal hit destroys recaptured containment")
 	game.destroy_target(captive)
 	check(game.pickups.size() == 1 and game.pickups[0].reward == 4 and not game.pickups[0].can_be_recaptured(), "Destroying recaptured containment frees the same fighters with renewed protection")
 	game.pickups[0].position = game.squad[0].position
@@ -562,7 +564,7 @@ func check_pickup_recapture(game: Node3D) -> void:
 	game.targets.erase(fast)
 	fast.free()
 	Main.Motion.advance(game.targets, 6.0, Rules.RECAPTURE_RELEASE_END + 0.1)
-	check(not captive.is_assembling() and captive.hp == 5 and captive.body.visible, "Conversion completes safely even if the captor is destroyed")
+	check(not captive.is_assembling() and captive.hp == 10 and captive.body.visible, "Conversion completes safely even if the captor is destroyed")
 	game.reset_run(true, 123)
 	game.spawn_pickup(game.squad[0].position, 2)
 	game.pickups[0].age = 5.19
@@ -810,6 +812,14 @@ func run() -> void:
 	check(course_plan(123) != course_plan(456), "Different seeds produce different encounter sequences")
 	check_opening_score_targets(game)
 	check_health_curves()
+	game.reset_run(true, 123)
+	var damaged: CourseTarget = game.spawn_target(0, -12, 1, 43, 430, 2)
+	damaged.hit(21)
+	check(damaged.initial_hp == 43 and damaged.hp == 22 and damaged.reward_caption.text == "+430", "Damage reduces bar fill while preserving initial HP and reward")
+	game.reset_run(true, 123)
+	var carrier: CourseTarget = game.spawn_target(0, -12, Rules.BOOST_KIND, 1, 1, 0)
+	check(game.health_indicators.targets == [carrier] and carrier.initial_hp == 30, "After restart the HP bar uses the new carrier health floor")
+	game.reset_run(true, 123)
 	var generation_valid: bool = true
 	for seed_value: int in [42, 123, 456, 789, 2026]:
 		var generator := Encounters.new()
@@ -842,7 +852,7 @@ func run() -> void:
 	check(speed_accelerates, "Faster opening speed grows every physics tick with increasing gains for ten minutes")
 	var recoveries_present: bool = true
 	var opening_recovery_valid: bool = true
-	var recovery_health_counts: Dictionary = {5: 0, 10: 0}
+	var recovery_health_counts: Dictionary = {5: 0, 6: 0}
 	var two_skipped_seen: bool = false
 	for seed_value: int in [42, 123, 456, 789, 2026]:
 		for survival: float in [0.0, 300.0, 1800.0]:
@@ -855,7 +865,7 @@ func run() -> void:
 					if item.kind == 0 and wave_index < 3:
 						opening_recovery_valid = opening_recovery_valid and item.hp == 5
 					if item.kind == 0 and item.tier == 0:
-						found = item.hp in [5, 10] and item.reward == 1
+						found = item.hp in [5, 6] and item.reward == 1
 						if wave_index >= 3 and found:
 							recovery_health_counts[item.hp] += 1
 				missed = 0 if found else missed + 1
@@ -865,15 +875,15 @@ func run() -> void:
 			for wave_index: int in range(3):
 				for item: Dictionary in generator.plan(Rules.difficulty_time(survival), wave_index):
 					if item.kind == 0:
-						opening_recovery_valid = opening_recovery_valid and item.hp == 5 and item.reward == Rules.SQUAD_REWARDS[item.tier]
+						opening_recovery_valid = opening_recovery_valid and item.hp == 5 and item.reward == [1, 2, 4, 6, 8][item.tier]
 	check(recoveries_present and two_skipped_seen, "Recovery +1 ships start each run and skip at most two waves, including at high difficulty")
 	check(opening_recovery_valid, "First three containment ships have 5 HP with unchanged tier rewards across seeds, difficulty and restart")
-	var total_recoveries: int = recovery_health_counts[5] + recovery_health_counts[10]
+	var total_recoveries: int = recovery_health_counts[5] + recovery_health_counts[6]
 	var balanced_health: bool = true
-	for hp: int in [5, 10]:
+	for hp: int in [5, 6]:
 		var share: float = float(recovery_health_counts[hp]) / total_recoveries
 		balanced_health = balanced_health and share > 0.40 and share < 0.60
-	check(balanced_health, "Seeded recovery encounters cover only 5 and 10 HP with balanced frequencies")
+	check(balanced_health, "Seeded recovery encounters cover only 5 and 6 HP with balanced frequencies")
 	var recovered_alone: bool = true
 	for survival: float in [0.0, 300.0, 1800.0]:
 		game.reset_run(true, 123)
@@ -897,11 +907,22 @@ func run() -> void:
 			game.collect_pickups()
 		recovered_alone = recovered_alone and game.squad.size() == 2 and game.pickups.is_empty()
 	check(recovered_alone, "One fighter can free then collect a 5 HP recovery reinforcement at start, five and thirty minutes")
-	var rewards_grow: bool = true
-	for kind: int in range(3):
+	var ordered: bool = true
+	var rewards_valid: bool = true
+	var plans := Encounters.new()
+	plans.reset(123)
+	for second: int in range(30, 1801):
+		var time: float = Rules.difficulty_time(float(second))
 		for tier: int in range(4):
-			rewards_grow = rewards_grow and Rules.target_reward(kind, tier, 7) < Rules.target_reward(kind, tier + 1, 4)
-	check(rewards_grow, "Larger size always grants a larger reward, even across random score rolls")
+			var strongest: int = Rules.target_health(2, time, 1.05, tier)
+			var weakest: int = Rules.target_health(1, time, 0.95, tier + 1)
+			ordered = ordered and strongest < weakest
+		for item: Dictionary in plans.plan(time, second):
+			if item.kind in [1, 2]:
+				rewards_valid = rewards_valid and item.reward == 10 * item.hp
+				ordered = ordered and item.hp >= Rules.target_health(item.kind, time, 0.95, item.tier) and item.hp <= Rules.target_health(item.kind, time, 1.05, item.tier)
+	check(ordered, "Alien HP stays within 5% rolls and adjacent sizes never overlap across kinds")
+	check(rewards_valid, "Score ships pay ten points per initial HP across seeded waves")
 	var elite_seen: bool = false
 	var command_seen: bool = false
 	var elite_generator := Encounters.new()
@@ -910,7 +931,7 @@ func run() -> void:
 		for item: Dictionary in elite_generator.plan(420.0 + wave_index * 4.0, wave_index):
 			elite_seen = elite_seen or item.tier == 3
 			command_seen = command_seen or item.tier == 4
-	check(elite_seen and command_seen and Rules.target_reward(0, 3) == 8 and Rules.target_reward(0, 4) == 16, "Late waves include heavy and command objects with +8/+16 supply rewards")
+	check(elite_seen and command_seen and Rules.reinforcement_count(3) == 6 and Rules.reinforcement_count(4) == 8, "Late waves include heavy and command objects with +6/+8 supply rewards")
 	check(Rules.course_speed(480) - Rules.course_speed(420) > Rules.course_speed(360) - Rules.course_speed(300) and Rules.target_health(2, 600, 1.0, 4) > Rules.target_health(2, 360, 1.0, 4) * 2, "Late scrolling accelerates and command-target health outgrows the old plateau")
 	game.reset_run(true, 123)
 	var limits_valid: bool = true
@@ -955,8 +976,8 @@ func run() -> void:
 	game.reset_run(true, 123)
 	check(game.squad.size() == 1 and game.elapsed == 0.0 and Rules.difficulty_time(game.elapsed) == 60.0 and Rules.threat_level(game.elapsed) == 1, "Restart restores one lone ship, internal level two and displayed level one")
 	game.reset_run(true, 123)
-	var small: CourseTarget = game.spawn_target(-3, -4, 0, Rules.target_health(0, 20, 1.0, 0), Rules.target_reward(0, 0), 0)
-	var large: CourseTarget = game.spawn_target(3, -4, 0, Rules.target_health(0, 20, 1.0, 2), Rules.target_reward(0, 2), 2)
+	var small: CourseTarget = game.spawn_target(-3, -4, 0, Rules.target_health(0, 20, 1.0, 0), Rules.reinforcement_count(0), 0)
+	var large: CourseTarget = game.spawn_target(3, -4, 0, Rules.target_health(0, 20, 1.0, 2), Rules.reinforcement_count(2), 2)
 	check(large.half.x > small.half.x and large.hp > small.hp, "Target size changes both visible mesh/collision footprint and HP")
 	var pilot_dimensions: Vector2 = Vector2.ZERO
 	var crew_valid: bool = true
@@ -981,15 +1002,15 @@ func run() -> void:
 	check(game.squad.size() == Rules.START_SOLDIERS + 4, "Collecting a large reinforcement grants all four ships")
 	game.reset_run(true, 123)
 	game.elapsed = 270.0
-	for i: int in range(48 - Rules.START_SOLDIERS):
+	for i: int in range(56 - Rules.START_SOLDIERS):
 		game.add_soldier()
 	game.arrange()
-	var command: CourseTarget = game.spawn_target(0, -15, 0, 1, Rules.target_reward(0, 4), 4)
+	var command: CourseTarget = game.spawn_target(0, -15, 0, 1, Rules.reinforcement_count(4), 4)
 	game.destroy_target(command)
 	game.pickups[0].position = game.squad[0].position
 	game.pickups[0].previous_position = game.pickups[0].position
 	game.collect_pickups()
-	check(game.squad.size() == 64 and Rules.shot_damage(game.squad.size()) == 1, "Collecting a command supply grants sixteen ships while shot damage stays at one")
+	check(game.squad.size() == 64 and Rules.shot_damage(game.squad.size()) == 1, "Collecting a command supply grants eight ships while shot damage stays at one")
 	var damage4: int = parallel_damage(game, 4)
 	var damage12: int = parallel_damage(game, 12)
 	var damage24: int = parallel_damage(game, 24)

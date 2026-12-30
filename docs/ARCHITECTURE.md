@@ -5,18 +5,31 @@
 `game/scripts/main.gd` owns run state, fixed-step movement, spawning, swept
 projectile/contact tests, pickups, defeat timing and restart. Rules and limits
 live in `invasion_rules.gd`; seeded encounter planning is in `encounters.gd`.
-Below 30 fighters, recovery containment ships appear in the first wave, then
+Below 15 fighters, recovery containment ships appear in the first wave, then
 with a 45.7276% per-wave chance or forcibly after two skipped waves (54.43% of
 waves on average). Their +1 reward stays fixed. The first three planned
 containment ships have 5 HP when the fleet is below the threshold, with their
 normal tier rewards. After these three ships, small recovery HP is sampled
-uniformly from 5 and 10, independent of difficulty. Starting at 30 fighters, the
+uniformly from 5 and 6, independent of difficulty. Starting at 15 fighters, the
 wave planner uses normal containment tiers and health and primes the recovery
-counter so the first wave after dropping below 30 includes a recovery ship.
-Starting at 45, the planner drops the containment slot after rolling the wave,
+counter so the first wave after dropping below 15 includes a recovery ship.
+Starting at 35, the planner drops the containment slot after rolling the wave,
 preserving score and POW encounters and existing rescue chains. The HUD uses
 the same threshold to blink only the `SHIPS` caption on the mission clock.
 Restart resets the encounter counters and the caption.
+
+Ordinary HP scales with squared hull diameter and a 1.28 armor factor from
+the first two-pilot size upward. Both alien variants share the same growth
+rate after the 30-second opening. Their small starting values are 5 and 6 HP.
+With a ±5% roll, adjacent alien sizes have disjoint initial HP ranges at the
+same time. Score uses initial HP. Reinforcement counts use twice the hull
+factor rounded to whole fighters, independent of elapsed time and HP rolls.
+Recovery, recapture and POW health follow separate rules.
+
+`health_indicators.gd` projects live targets onto a canvas below the HUD.
+The bar uses initial HP after applying the carrier minimum and follows HP
+label visibility during recapture.
+
 Targets, target motion and rescue pickups have focused scripts. MultiMesh batches
 render fighters and bullets while simulation positions remain separate.
 Normal bullets and hollow POW bullets use separate MultiMesh batches under one
@@ -31,7 +44,7 @@ Forward travel, wall bounds and hull separation remain active; steering eases ou
 candidate remains. Tuning lives in `invasion_rules.gd`, and each target owns its
 transient steering state, cleared with run entities on restart.
 Recapture replaces a vulnerable rescue pickup with a small kind-0 containment
-target at 5 HP, preserving its full fighter reward. The tractor beam plays first;
+target at 10 HP, preserving its full fighter reward. The tractor beam plays first;
 from 0.25 to 0.70 seconds, the hull and captive emblem grow together with smooth
 easing, attached to the moving captor's inward edge. From 0.70 to 0.90 seconds,
 the full-size ship opens a 0.30-unit gap and then moves independently with

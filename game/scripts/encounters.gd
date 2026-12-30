@@ -51,14 +51,14 @@ func plan(elapsed: float, wave: int, fleet_size: int = Rules.START_SOLDIERS) -> 
 		if i == 0:
 			tier = 0 if recovery else maxi(1, tier)
 		var x: float = rng.randf_range(-1.2, 1.2) if wave == 0 else lanes[i] + rng.randf_range(-0.2, 0.2)
-		var hp: int = Rules.target_health(kind, elapsed, rng.randf_range(0.85, 1.15), tier)
+		var hp: int = Rules.target_health(kind, elapsed, rng.randf_range(1.0 - Rules.HEALTH_VARIATION, 1.0 + Rules.HEALTH_VARIATION), tier)
 		if kind == 0 and tier == 0:
 			hp = Rules.RECOVERY_HEALTH_OPTIONS[rng.randi_range(0, Rules.RECOVERY_HEALTH_OPTIONS.size() - 1)]
 		if kind == 0:
 			if recovery_allowed and captive_ships_planned < Rules.OPENING_CAPTIVE_SHIPS:
 				hp = Rules.RECOVERY_HEALTH
 			captive_ships_planned += 1
-		result.append({"x": x, "z": -24.0 - float(i) * rng.randf_range(2.0, 3.5), "kind": kind, "tier": tier, "hp": hp, "reward": Rules.target_reward(kind, tier, rng.randi_range(4, 7))})
+		result.append({"x": x, "z": -24.0 - float(i) * rng.randf_range(2.0, 3.5), "kind": kind, "tier": tier, "hp": hp, "reward": Rules.reinforcement_count(tier) if kind == 0 else Rules.score_reward(hp)})
 	for item: Dictionary in result:
 		item["drift"] = rng.randf_range(TargetMotion.DRIFT_MIN, TargetMotion.DRIFT_MAX) * (-1.0 if rng.randf() < 0.5 else 1.0)
 	ease_opening(result, elapsed)
@@ -86,7 +86,7 @@ func ease_opening(result: Array[Dictionary], elapsed: float) -> void:
 		if item.kind == 0:
 			continue
 		has_alien = true
-		item["reward"] = int(item.reward) >> int(item.tier)
+		item["reward"] = Rules.score_reward(Rules.OPENING_SCORE_HEALTH[item.kind])
 		item["tier"] = 0
 		item["hp"] = Rules.OPENING_SCORE_HEALTH[item.kind]
 	if not has_alien:
@@ -94,4 +94,4 @@ func ease_opening(result: Array[Dictionary], elapsed: float) -> void:
 		var supply: Dictionary = result[0]
 		result.append({"x": -3.4 if supply.x >= 0.0 else 3.4, "z": -27.0,
 			"kind": 1, "tier": 0, "hp": Rules.OPENING_SCORE_HEALTH[1],
-			"reward": Rules.target_reward(1, 0), "drift": -float(supply.drift)})
+			"reward": Rules.score_reward(Rules.OPENING_SCORE_HEALTH[1]), "drift": -float(supply.drift)})
