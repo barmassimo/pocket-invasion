@@ -2,74 +2,43 @@
 
 ## Unreleased
 
+## 1.4.0 - 2027-01-02
+
 ### Added
 
-- Play short sound cues when changing difficulty and starting a run.
-
-- Return to the briefing after 30 seconds idle on the difficulty screen.
-
-- Choose Easy, Medium (default) or Hard before each run, including retries. Each changes
-  wave pace and starts the run with 0, 1000 or 2500 points respectively.
-
-- Show a horizontal bar with remaining HP on the right above each target.
-  The bar and number follow the hull all the way to the walls.
-
-### Fixed
-
-- Keep HP digit spacing stable as targets descend at fractional display scales.
-
-- Keep hostile energy orbs visible in front of enemy hulls and cockpit artwork.
+- Choose Easy, Medium (default) or Hard before each run. Wave pace is 85%,
+  100% or 115%, with 0, 1000 or 2500 starting points respectively. Blinking
+  corners and sound cues mark selection and start. After 30 seconds idle,
+  the difficulty screen returns to the briefing.
+- Armed egg carriers marked `FIRE x2` appear on wave seven and every ten
+  waves thereafter. They have at least 30 HP and drop a glowing `POW`
+  module that blinks after five seconds and disappears after eight.
+- Collect `POW` for ten seconds of double firing speed with wider hollow
+  shots and normal damage per hit. Another pickup refreshes the timer.
+- A horizontal bar and remaining HP follow each target to the screen edges.
+- Fighters at the back of each column show animated rocket exhaust.
 
 ### Changed
 
-- Mark the selected difficulty with blinking corners and remove the wave pace percentages
-  and starting points caption from the menu.
+- Alien ships steer toward nearby vulnerable fighters. Recapture forms
+  a 10-HP containment ship beside the captor, preserving the full reward.
+- Scale HP with hull area, reinforce the three largest sizes and reduce
+  normal HP variation from ±15% to ±5%. Larger containment ships use their
+  regular HP curve from the start. The two largest sizes release 6 and 8 fighters.
+- Below 15 fighters, +1 recovery ships have 5 or 10 HP and appear in about
+  54.4% of waves, with at most two skipped waves. At 35 fighters, `SHIPS`
+  blinks and new containment arrivals stop until the fleet drops below 35.
+  Reinforcements already in play can still take the fleet above 35.
+- Award 10 points per initial alien HP. The default Top 10 ranges from
+  3000 to 9000 points. Existing saved scores stay unchanged.
+- Enlarge player fighters by 10% and smooth their contours without changing
+  formation spacing or collision sizes. Lower the pitch of ship explosions.
+- Show the briefing's `NEW GAME` prompt after defeats outside the Top 10.
 
-- Show the briefing's `[ENTER / SPACE] NEW GAME` prompt after a defeat outside the Top 10.
+### Fixed
 
-- Raise the default Top 10 to 3000–9000 points. Saved tables stay unchanged.
-
-- Scale HP with hull area and reinforce the three largest sizes. Reduce
-  normal HP variation from ±15% to ±5%. The two largest containment sizes
-  now release 6 and 8 fighters.
-- Award 10 points per initial alien HP. Existing high scores remain saved
-  under the previous scoring scale.
-- Suspend new containment arrivals at 35 fighters and blink the `SHIPS` label.
-  Collection can still take the fleet above 35, and arrivals resume below 35.
-- From 15 to 34 fighters, spawn tougher containment ships in new waves.
-  The first wave after dropping below 15 includes a small recovery ship.
-- Keep waiting POW modules rigid with a gentle bob; slowly rotate the surrounding
-  energy in screen space and pulse its opacity without deforming either layer.
-- Recaptured fighters return as 10-HP containment ships beside their captor,
-  keeping their fighter reward and the tractor-beam animation. The new hull
-  grows against the captor's side and detaches into independent movement in
-  an accelerated version of the intro's conversion animation, with 0.45 seconds
-  of growth and 0.9 seconds for the complete sequence.
-- Below 15 fighters, offer +1 recovery ships with 5 or 10 HP in about 54.4%
-  of waves, guaranteeing one within three waves. Larger containment ships
-  use their regular HP curve even in the opening waves.
-- Lower the pitch of alien spaceship explosions.
-- Lower captive-pilot spaceship explosion pitch by 20%.
-- Smooth player fighter and exhaust contours with linear texture filtering and
-  alpha blending, leaving other artwork unchanged.
-- Enlarge player formation fighters visually by 10%, keeping formation spacing,
-  collision sizes and freed fighters unchanged.
-
-### Added
-
-- Rare egg/medallion carriers with at least 30 HP and hostile fire, appearing
-  once every ten waves after their first appearance in wave seven. Their
-  `FIRE x2` reward releases a floating human weapon module labeled `POW`,
-  surrounded by alien energy. Uncollected modules blink after five seconds
-  and disappear three seconds later.
-- Collectible POW grants ten seconds of doubled automatic firing frequency,
-  with matching shot sounds and wider, hollow projectiles dealing normal
-  one-HP damage. Collection refreshes the duration without stacking; pause
-  freezes timers and restart clears all bonus state. The fleet has no aura.
-- Alien-piloted ships gently deviate toward nearby vulnerable freed fighters
-  to recapture them while passing.
-- Add pulsing LCD rocket exhaust to fighters with no other fighter directly
-  behind them. Pause freezes the animation and restart resets it.
+- Keep hostile energy orbs visible in front of enemy hulls and cockpits.
+- Stabilize HP bar edges and digit spacing at fractional display scales.
 
 ## 1.3.0 - 2026-11-17
 
