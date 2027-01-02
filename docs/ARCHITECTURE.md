@@ -14,10 +14,9 @@ and mission clock are independent of this setting.
 
 Below 15 fighters, recovery containment ships appear in the first wave, then
 with a 45.7276% per-wave chance or forcibly after two skipped waves (54.43% of
-waves on average). Their +1 reward stays fixed. The first three planned
-containment ships have 5 HP when the fleet is below the threshold, with their
-normal tier rewards. After these three ships, small recovery HP is sampled
-uniformly from 5 and 6, independent of difficulty. Starting at 15 fighters, the
+waves on average). Only these small +1 ships roll 5 or 10 HP with equal
+probability. Larger containment ships use the regular hull and time curve
+from their first appearance. Starting at 15 fighters, the
 wave planner uses normal containment tiers and health and primes the recovery
 counter so the first wave after dropping below 15 includes a recovery ship.
 Starting at 35, the planner drops the containment slot after rolling the wave,

@@ -45,10 +45,9 @@
   grows against the captor's side and detaches into independent movement in
   an accelerated version of the intro's conversion animation, with 0.45 seconds
   of growth and 0.9 seconds for the complete sequence.
-- Below 15 fighters, offer recovery ships in about 54.4% of waves, guaranteeing
-  one within three waves and keeping the +1 fighter reward. The first three
-  containment ships of each run have 5 HP with unchanged rewards; subsequent
-  small recovery ships have equally likely 5 or 6 HP.
+- Below 15 fighters, offer +1 recovery ships with 5 or 10 HP in about 54.4%
+  of waves, guaranteeing one within three waves. Larger containment ships
+  use their regular HP curve even in the opening waves.
 - Lower the pitch of alien spaceship explosions.
 - Lower captive-pilot spaceship explosion pitch by 20%.
 - Smooth player fighter and exhaust contours with linear texture filtering and

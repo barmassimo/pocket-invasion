@@ -43,7 +43,8 @@ right shows how many HP are left.
   fighter to collect the displayed `+N`. The five sizes normally release
   1, 2, 4, 6 or 8 fighters. A blinking `HELP!` means aliens
   can recapture it. The new containment ship always has 10 HP and holds
-  the entire group. Easy +1 reinforcements appear only below 15 fighters.
+  the entire group. Easy +1 reinforcements have 5 or 10 HP and appear only
+  below 15 fighters. Larger carriers start at normal strength even early on.
   At 35 fighters, `SHIPS` blinks and new containment arrivals stop until
   the fleet drops below 35. You can still collect reinforcements in play.
 - **Grab rapid fire.** Destroy a `FIRE x2` carrier and fly into its `POW`

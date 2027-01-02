@@ -927,8 +927,9 @@ func run() -> void:
 		previous_gain = gain
 	check(speed_accelerates, "Faster opening speed grows every physics tick with increasing gains for ten minutes")
 	var recoveries_present: bool = true
-	var opening_recovery_valid: bool = true
-	var recovery_health_counts: Dictionary = {5: 0, 6: 0}
+	var normal_health_valid: bool = true
+	var opening_rewards_seen: Dictionary = {}
+	var recovery_health_counts: Dictionary = {5: 0, 10: 0}
 	var two_skipped_seen: bool = false
 	for seed_value: int in [42, 123, 456, 789, 2026]:
 		for survival: float in [0.0, 300.0, 1800.0]:
@@ -937,29 +938,33 @@ func run() -> void:
 			var missed: int = 0
 			for wave_index: int in range(30):
 				var found: bool = false
-				for item: Dictionary in generator.plan(Rules.difficulty_time(survival + wave_index * 2.0), wave_index):
-					if item.kind == 0 and wave_index < 3:
-						opening_recovery_valid = opening_recovery_valid and item.hp == 5
-					if item.kind == 0 and item.tier == 0:
-						found = item.hp in [5, 6] and item.reward == 1
-						if wave_index >= 3 and found:
+				var time: float = Rules.difficulty_time(survival + wave_index * 2.0)
+				for item: Dictionary in generator.plan(time, wave_index):
+					if item.kind != 0:
+						continue
+					if item.tier == 0:
+						found = item.hp in [5, 10] and item.reward == 1
+						recoveries_present = recoveries_present and found
+						if found:
 							recovery_health_counts[item.hp] += 1
+					else:
+						var low: int = Rules.target_health(0, time, 0.95, item.tier)
+						var high: int = Rules.target_health(0, time, 1.05, item.tier)
+						normal_health_valid = normal_health_valid and item.hp >= low and item.hp <= high and item.reward == [1, 2, 4, 6, 8][item.tier]
+						if survival == 0.0 and wave_index < 3:
+							opening_rewards_seen[item.reward] = true
 				missed = 0 if found else missed + 1
 				two_skipped_seen = two_skipped_seen or missed == 2
 				recoveries_present = recoveries_present and missed <= 2 and (wave_index != 0 or found)
-			generator.reset(seed_value)
-			for wave_index: int in range(3):
-				for item: Dictionary in generator.plan(Rules.difficulty_time(survival), wave_index):
-					if item.kind == 0:
-						opening_recovery_valid = opening_recovery_valid and item.hp == 5 and item.reward == [1, 2, 4, 6, 8][item.tier]
 	check(recoveries_present and two_skipped_seen, "Recovery +1 ships start each run and skip at most two waves, including at high difficulty")
-	check(opening_recovery_valid, "First three containment ships have 5 HP with unchanged tier rewards across seeds, difficulty and restart")
-	var total_recoveries: int = recovery_health_counts[5] + recovery_health_counts[6]
+	check(normal_health_valid, "All non-recovery containment ships follow the normal HP curve and tier rewards from the start")
+	check(opening_rewards_seen == {2: true, 4: true}, "Opening checks include both +2 and +4 containment ships")
+	var total_recoveries: int = recovery_health_counts[5] + recovery_health_counts[10]
 	var balanced_health: bool = true
-	for hp: int in [5, 6]:
+	for hp: int in [5, 10]:
 		var share: float = float(recovery_health_counts[hp]) / total_recoveries
 		balanced_health = balanced_health and share > 0.40 and share < 0.60
-	check(balanced_health, "Seeded recovery encounters cover only 5 and 6 HP with balanced frequencies")
+	check(balanced_health, "Seeded recovery encounters cover only 5 and 10 HP with balanced frequencies")
 	var recovered_alone: bool = true
 	for survival: float in [0.0, 300.0, 1800.0]:
 		game.reset_run(true, 123)

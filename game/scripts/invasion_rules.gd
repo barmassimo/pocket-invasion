@@ -48,8 +48,7 @@ const COURSE_SPEED_MULTIPLIER: float = 1.3
 const RECOVERY_HEALTH: int = 5
 const RECOVERY_FLEET_THRESHOLD: int = 15
 const CONTAINMENT_FLEET_THRESHOLD: int = 35
-const OPENING_CAPTIVE_SHIPS: int = 3
-const RECOVERY_HEALTH_OPTIONS: Array[int] = [5, 6]
+const RECOVERY_HEALTH_OPTIONS: Array[int] = [5, 10]
 const RECOVERY_MAX_SKIPPED_WAVES: int = 2
 # With two skipped waves allowed, this yields 54.43% recovery waves on average:
 # halfway between the original 60.61% and the reduced 48.25%.

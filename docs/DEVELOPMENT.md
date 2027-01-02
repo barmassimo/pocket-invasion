@@ -28,6 +28,8 @@ source copy without `game/.godot/`.
 
 The checks compare extreme HP rolls across adjacent alien sizes every second
 from 30 seconds to 30 minutes and verify points in seeded waves.
+Seeded opening waves cover +2 and +4 carriers and check their HP against
+the normal range for their size and spawn time.
 Check that damage shortens the HP bar and leaves the reward unchanged.
 Follow small targets with multi-digit HP to both walls at native and
 fractional window scales. Check bar thickness and alignment through the bounce.
